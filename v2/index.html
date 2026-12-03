@@ -41,7 +41,7 @@ button,.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor
 .route-marker{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 7px #18354d55}
 .route-marker span{transform:rotate(45deg);font-size:14px;font-weight:800;color:#fff;line-height:1}
 .route-marker.origin{background:#15803d}
-.route-marker.c1{background:#e53935}.route-marker.c2{background:#fb8c00}.route-marker.c3{background:#1e88e5}.route-marker.c4{background:#8e24aa}.route-marker.c5{background:#00897b}.route-marker.c6{background:#6d4c41}.route-marker.c7{background:#3949ab}.route-marker.c8{background:#c0ca33}.route-marker.c9{background:#d81b60}.route-marker.c10{background:#546e7a}
+.route-marker.c1{background:#e53935}.route-marker.c2{background:#fb8c00}.route-marker.c3{background:#1e88e5}.route-marker.c4{background:#8e24aa}.route-marker.c5{background:#00897b}.route-marker.c6{background:#6d4c41}.route-marker.c7{background:#3949ab}.route-marker.c8{background:#c0ca33}.route-marker.c9{background:#d81b60}.route-marker.c10{background:#546e7a}.map-legend{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.map-legend span{display:inline-flex;align-items:center;gap:6px;background:#f8fafc;border:1px solid var(--line);border-radius:999px;padding:6px 9px;font-size:11px;font-weight:700}.legend-dot{width:10px;height:10px;border-radius:50%;display:inline-block}.transit-stop{background:#fff;border:2px solid #0878b9;border-radius:50%;width:12px;height:12px;box-shadow:0 1px 5px #18354d55}.transit-label{background:#fff;border:1px solid #b9cddd;border-radius:8px;padding:4px 7px;font-size:11px;font-weight:800;color:#18354d;box-shadow:0 2px 8px #18354d22;white-space:nowrap}.transit-card{background:#f4fbf7;border:1px solid #cfe8d9;border-radius:10px;padding:8px 10px;margin-top:7px}.transit-card b{color:#126b42}.mode-chip{display:inline-block;padding:3px 7px;border-radius:999px;background:#e7f6ee;color:#126b42;font-size:10px;font-weight:800;margin-right:5px}
 table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}th{background:#f6f9fb;color:#607487;font-size:10px;text-transform:uppercase}
 .check{width:17px;height:17px}.stops{margin-top:14px}.stop{padding:12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.stop:last-child{border:0}.badge{display:inline-block;background:#eaf4fa;color:#075b93;padding:4px 8px;border-radius:20px;font-size:11px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.row,.row3{grid-template-columns:1fr}.row3 .field:last-child{grid-column:auto}.stats{grid-template-columns:1fr 1fr}header{padding:10px 15px}.logo{width:86px;height:52px}header h1{font-size:16px}main{padding:0 12px}}
@@ -80,7 +80,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{t
 <summary><span class="client-title-wrap">Clientes cadastrados <span class="badge" id="clientBadge">0 cliente(s)</span></span></summary>
 <div class="clients-body"><div id="clients"><p class="sub">Nenhum cliente cadastrado.</p></div></div>
 </details>
-<section class="card" style="margin-top:18px"><h3>Mapa com trajeto real</h3><div class="sub">O mapa desenha a geometria retornada pelo serviço de rota. Sem linha reta substituindo o trajeto.</div><div id="map"></div></section>
+<section class="card" style="margin-top:18px"><h3>Mapa com trajeto real</h3><div class="sub">O mapa mostra o trajeto real. No transporte público, as linhas indicam caminhada, ônibus, trem/metrô e demais trechos quando o serviço fornece esses dados.</div><div class="map-legend"><span><i class="legend-dot" style="background:#15803d"></i>Origem</span><span><i class="legend-dot" style="background:#12945b"></i>Transporte público</span><span><i class="legend-dot" style="background:#e29a27"></i>Caminhada</span><span><i class="legend-dot" style="background:#d88919"></i>Alternativa viária</span></div><div id="map"></div></section>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -268,6 +268,75 @@ async function transitRoute(from,to,departureTime='08:00',arriveBy=false,schedul
  throw Object.assign(new Error('Não foi encontrada uma viagem de transporte público no serviço gratuito para este trecho.'),{code:'TRANSIT_UNAVAILABLE',cause:lastError});
 }
 function fmt(sec){let m=Math.round(sec/60);return m<60?m+' min':Math.floor(m/60)+'h '+(m%60)+' min';}
+function transitModeLabel(mode){
+ const m=String(mode||'').toUpperCase();
+ const labels={WALK:'Caminhada',BUS:'Ônibus',TRAM:'VLT / Tram',SUBWAY:'Metrô',SUBURBAN:'Trem',RAIL:'Trem',FERRY:'Balsa',CABLE_CAR:'Teleférico',AERIAL_LIFT:'Teleférico',MONORAIL:'Monotrilho',TROLLEYBUS:'Trólebus'};
+ return labels[m]||((m&&m!=='TRANSIT')?m.replace(/_/g,' '):'Transporte público');
+}
+function transitModeIcon(mode){
+ const m=String(mode||'').toUpperCase();
+ return ({BUS:'🚌',TRAM:'🚋',SUBWAY:'🚇',SUBURBAN:'🚆',RAIL:'🚆',FERRY:'⛴️',WALK:'🚶',CABLE_CAR:'🚡',AERIAL_LIFT:'🚡',MONORAIL:'🚝',TROLLEYBUS:'🚌'})[m]||'🚌';
+}
+function validHexColor(v){return /^#[0-9a-f]{6}$/i.test(String(v||''))?v:null;}
+function decodePolyline(encoded,precision=6){
+ const s=String(encoded||''),factor=Math.pow(10,Number(precision)||6),out=[];let index=0,lat=0,lng=0;
+ while(index<s.length){
+  let shift=0,result=0,b;
+  do{if(index>=s.length)return out;b=s.charCodeAt(index++)-63;result|=(b&31)<<shift;shift+=5;}while(b>=32);
+  lat+=result&1?~(result>>1):result>>1;shift=0;result=0;
+  do{if(index>=s.length)return out;b=s.charCodeAt(index++)-63;result|=(b&31)<<shift;shift+=5;}while(b>=32);
+  lng+=result&1?~(result>>1):result>>1;
+  out.push([lng/factor,lat/factor]);
+ }
+ return out;
+}
+function legCoords(leg){
+ const g=leg?.legGeometry||leg?.geometry;
+ if(Array.isArray(g?.coordinates))return g.coordinates;
+ if(Array.isArray(g?.points))return g.points;
+ if(typeof g?.points==='string')return decodePolyline(g.points,g.precision||6);
+ if(typeof g==='string')return decodePolyline(g,6);
+ return [];
+}
+function placeName(place){return place?.name||place?.stop?.name||place?.platformName||place?.stopName||'';}
+function transitInfo(leg){
+ const mode=String(leg?.mode||'').toUpperCase();
+ const transit=['BUS','TRAM','SUBWAY','SUBURBAN','RAIL','FERRY','CABLE_CAR','AERIAL_LIFT','MONORAIL','TROLLEYBUS'].includes(mode);
+ const short=leg?.routeShortName||leg?.route_short_name||leg?.displayName||'';
+ const long=leg?.routeLongName||leg?.route_long_name||'';
+ const head=leg?.headsign||'';
+ const agency=leg?.agencyName||leg?.agency_name||'';
+ return {mode,label:transitModeLabel(mode),icon:transitModeIcon(mode),transit,short,long,head,agency,from:placeName(leg?.from),to:placeName(leg?.to),color:validHexColor(leg?.routeColor||leg?.route_color)};
+}
+function drawTransitLeg(leg,bounds){
+ const info=transitInfo(leg),coords=legCoords(leg);
+ if(coords.length){
+  const color=info.transit?(info.color||'#12945b'):'#e29a27';
+  const dash=info.transit?null:'9 8';
+  L.polyline(coords.map(x=>[x[1],x[0]]),{color,weight:info.transit?6:4,opacity:.9,dashArray:dash,lineCap:'round',lineJoin:'round'}).addTo(layer);
+  coords.forEach(x=>bounds.push([x[1],x[0]]));
+ }
+ if(info.transit){
+  const mid=coords.length?coords[Math.floor(coords.length/2)]:null;
+  if(mid){
+   const title=info.short?info.label+' '+info.short:info.label;
+   const extra=[info.head?'Destino: '+info.head:'',info.agency?'Operador: '+info.agency:''].filter(Boolean).join('<br>');
+   L.marker([mid[1],mid[0]],{icon:L.divIcon({className:'',html:'<div class="transit-label">'+info.icon+' '+esc(title)+'</div>',iconSize:null,popupAnchor:[0,-8]})}).bindPopup('<b>'+esc(title)+'</b><br>'+extra).addTo(layer);
+  }
+  const stops=[leg?.from,leg?.to,...(leg?.intermediateStops||leg?.intermediate_stops||[])].filter(Boolean);
+  stops.forEach(st=>{
+   const lat=st?.lat??st?.latitude??st?.place?.lat,lon=st?.lon??st?.longitude??st?.place?.lon;
+   if(lat!=null&&lon!=null){
+    const name=placeName(st)||'Parada';
+    L.marker([Number(lat),Number(lon)],{icon:L.divIcon({className:'',html:'<div class="transit-stop"></div>',iconSize:[12,12],iconAnchor:[6,6]})})
+     .bindPopup('<b>'+esc(info.icon+' '+info.label+(info.short?' '+info.short:''))+'</b><br>'+esc(name)).addTo(layer);
+    bounds.push([Number(lat),Number(lon)]);
+   }
+  });
+ }
+ return info;
+}
+
 function parseTimeMinutes(v){if(!v)return null;const m=String(v).match(/^(\d{1,2}):(\d{2})$/);return m?Number(m[1])*60+Number(m[2]):null;}
 function sortTargetsBySchedule(targets){return [...targets].sort((a,b)=>{const ta=parseTimeMinutes(a.appointmentTime),tb=parseTimeMinutes(b.appointmentTime);if(ta===null&&tb===null)return 0;if(ta===null)return 1;if(tb===null)return -1;return ta-tb;});}
 function googleTransitUrl(from,to){
@@ -300,6 +369,7 @@ function haversineKm(a,b){
  return 2*R*Math.asin(Math.sqrt(x));
 }
 async function runRoute(){
+ let transitFallback=false;
  const chosen=clients.filter(c=>c.selected);
  if(!chosen.length){$('status').textContent='Marque ao menos um cliente na tabela.';$('status').className='status error';return;}
  const oVal=$('originSelect').value;let originText='',originClient=null;
@@ -348,11 +418,14 @@ async function runRoute(){
       const target=routeTargets[i],p=pts[targets.indexOf(target)+1],n=i+1;
       try{
         const dep=lastTransitArrival||$('departure').value||'08:00';const tr=await transitRoute(prev,p,dep,!!target.appointmentTime,target.appointmentTime);totalM+=tr.meters;totalS+=tr.seconds;if(tr.arrivalTime)lastTransitArrival=tr.arrivalTime;
+        const transitCards=[];
         for(const leg of tr.legs){
-          if(leg.geometry){
-            drawLine(leg.geometry,leg.transitLeg?'#12945b':'#e29a27');
-            const gc=leg.geometry.coordinates||[];
-            gc.forEach(x=>{if(Array.isArray(x)&&x.length>=2)bounds.push([x[1],x[0]]);});
+          const info=drawTransitLeg(leg,bounds);
+          if(info.transit){
+            const line=[info.short?info.label+' '+info.short:info.label,info.head?'sentido '+info.head:'',info.agency].filter(Boolean).join(' · ');
+            transitCards.push('<span class="mode-chip">'+esc(info.icon+' '+(line||info.label))+'</span>');
+          }else if(info.mode){
+            transitCards.push('<span class="mode-chip">'+esc(info.icon+' '+info.label)+'</span>');
           }
         }
         const allCoords=tr.legs.flatMap(l=>Array.isArray(l.geometry?.coordinates)?l.geometry.coordinates:[]);
@@ -361,7 +434,7 @@ async function runRoute(){
           .bindPopup('<b>'+n+'. '+esc(target.name)+'</b><br>'+esc(target.address||''))
           .addTo(layer);
         bounds.push([snapped[1],snapped[0]]);
-        routeHtml+='<div class="stop"><div><b>'+(i+1)+'. '+esc(routeTargets[i].name)+'</b><div class="sub">'+tr.legs.map(l=>esc(l.routeShortName||l.mode||'Caminhada')).join(' → ')+'</div></div><span>'+fmt(tr.seconds)+'</span></div>';
+        routeHtml+='<div class="stop"><div><b>'+(i+1)+'. '+esc(routeTargets[i].name)+'</b><div class="sub">'+tr.legs.map(l=>{const inf=transitInfo(l);return inf.transit?esc(inf.icon+' '+(inf.label+(inf.short?' '+inf.short:''))):esc(inf.icon+' '+inf.label);}).join(' → ')+'</div><div class="transit-card"><b>Transportes deste trecho</b><div style="margin-top:5px">'+transitCards.join('')+'</div></div></div><span>'+fmt(tr.seconds)+'</span></div>';
       }catch(err){
         transitFallback=true;
         try{
@@ -392,7 +465,7 @@ async function runRoute(){
     $('routeDetails').innerHTML=routeHtml;
   }
   $('distance').textContent=totalM>0?(totalM/1000).toFixed(1).replace('.',',')+' km':'—';$('duration').textContent=totalS>0?fmt(totalS):'—';
-  map.fitBounds(bounds,{padding:[35,35]});$('status').textContent=transitFallback?'Rota calculada. Os trechos públicos disponíveis estão em verde; alternativas viárias estão em laranja.':'Rota calculada. Confira o traçado e os trechos abaixo.';$('status').className='status';
+  map.fitBounds(bounds,{padding:[35,35]});$('status').textContent=transitFallback?'Rota calculada. Os trechos de transporte público estão identificados no mapa; quando não há opção pública, a alternativa viária aparece em laranja.':'Rota calculada. Os transportes públicos e seus trechos estão identificados no mapa.';$('status').className='status';
  }catch(e){console.error(e);$('status').textContent=e.message||'Falha ao calcular rota.';$('status').className='status error';$('routeDetails').innerHTML='<div class="note">O serviço gratuito pode estar indisponível ou não cobrir este endereço. Confira o endereço completo e tente novamente.</div>';}
 }
 $('routeBtn').onclick=runRoute;
