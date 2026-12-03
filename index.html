@@ -29,14 +29,14 @@ button,.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor
 .clients-panel[open] summary:after{transform:rotate(180deg)}
 .clients-panel .clients-body{padding:0 21px 21px}
 .clients-panel .client-title-wrap{display:flex;align-items:center;gap:10px}
-.transit-leg-detail{margin-top:7px;padding:7px 9px;background:#f4f8fb;border-left:3px solid #1683b8;border-radius:6px;font-size:12px;line-height:1.35}.transit-leg-detail span{color:#536575}.transit-line-label{background:#fff;border:2px solid #147db5;border-radius:999px;padding:4px 8px;font:700 12px/1.1 Arial,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.2);color:#123;pointer-events:none}.transit-stop-label{font-weight:700}.route-marker{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 7px #18354d55}
+.intercity-panel{margin:12px 0 14px;border:1px solid #d8e5ed;border-radius:12px;background:#f7fafc;overflow:hidden}.intercity-panel summary{cursor:pointer;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:800;color:#17415d;list-style:none}.intercity-panel summary::-webkit-details-marker{display:none}.intercity-panel[open] summary{border-bottom:1px solid #e1eaf0}.intercity-body{padding:12px 14px}.intercity-body p{font-size:12px;color:#536b7d;line-height:1.45;margin:0 0 10px}.intercity-help{font-size:11px;color:#65798a;background:#edf4f8;border-radius:8px;padding:9px 10px;line-height:1.45}.vdo-leg-note{display:block;margin-top:5px;font-size:11px;color:#64798a}.vdo-schedule-link{display:inline-block;margin-top:5px;font-size:11px;font-weight:700;color:#075b93;text-decoration:underline}.transit-leg-detail{margin-top:7px;padding:7px 9px;background:#f4f8fb;border-left:3px solid #1683b8;border-radius:6px;font-size:12px;line-height:1.35}.transit-leg-detail span{color:#536575}.transit-line-label{background:#fff;border:2px solid #147db5;border-radius:999px;padding:4px 8px;font:700 12px/1.1 Arial,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.2);color:#123;pointer-events:none}.transit-stop-label{font-weight:700}.route-marker{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 7px #18354d55}
 .route-marker span{transform:rotate(45deg);font-size:14px;font-weight:800;color:#fff;line-height:1}
 .route-marker.origin{background:#15803d}
 .route-marker.c1{background:#e53935}.route-marker.c2{background:#fb8c00}.route-marker.c3{background:#1e88e5}.route-marker.c4{background:#8e24aa}.route-marker.c5{background:#00897b}.route-marker.c6{background:#6d4c41}.route-marker.c7{background:#3949ab}.route-marker.c8{background:#c0ca33}.route-marker.c9{background:#d81b60}.route-marker.c10{background:#546e7a}
 table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}th{background:#f6f9fb;color:#607487;font-size:10px;text-transform:uppercase}
 .check{width:17px;height:17px}.stops{margin-top:14px}.stop{padding:12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.stop:last-child{border:0}.badge{display:inline-block;background:#eaf4fa;color:#075b93;padding:4px 8px;border-radius:20px;font-size:11px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.row{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}header{padding:10px 15px}.logo{width:86px;height:52px}header h1{font-size:16px}main{padding:0 12px}}
-</style></head>
+</style><meta name="solius-build" content="2026-12-03-detrolink-v1"></head>
 <body>
 <header><div class="brand"><img class="logo" src="solius-logo.png" onerror="this.style.display='none'"><div><h1>Roteirizador de Clientes</h1><p>Solius Tecnologia · Cadastro, agenda e organização de visitas</p></div></div><span>ROTEIRIZAÇÃO</span></header>
 <main>
@@ -61,6 +61,21 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{t
 </div>
 <div id="manualWrap" class="field" hidden><label>Endereço de origem</label><input id="manualOrigin" placeholder="Rua, número, bairro, cidade/UF"></div>
 <div class="row"><div class="field"><label>Hora de saída</label><input type="time" id="departure" value="08:00"></div><div class="field"><label>Modo de transporte</label><select id="mode"><option value="car">Carro</option><option value="transit">Transporte público</option></select></div></div>
+<details class="intercity-panel" id="intercityPanel">
+ <summary><span>Integração intermunicipal DETRO / Semove</span><span class="badge">Token de acesso</span></summary>
+ <div class="intercity-body">
+  <p>Para localizar linhas intermunicipais, paradas e traçados de ônibus da Baixada, o sistema pode consultar o Web Service Vá de Ônibus/Semove.</p>
+  <div class="field"><label for="vdoToken">Token de acesso Vá de Ônibus</label><input id="vdoToken" type="password" autocomplete="off" placeholder="Cole aqui o token fornecido pela Semove/Fetranspor"></div>
+  <div class="toolbar" style="margin:8px 0">
+   <button class="primary" type="button" id="saveVdoToken">Ativar nesta sessão</button>
+   <button type="button" id="clearVdoToken">Remover token</button>
+   <a class="btn" href="https://api.vadeonibus.com.br/wiki/wiki:v1.0_como_funciona_web_service" target="_blank" rel="noopener">Documentação da API</a>
+   <a class="btn" href="https://www.detro.rj.gov.br/regulares-tarifas-itinerario" target="_blank" rel="noopener">Horários oficiais DETRO</a>
+  </div>
+  <div class="status" id="vdoTokenStatus">Sem token intermunicipal nesta sessão. O roteirizador tentará as fontes públicas gerais disponíveis.</div>
+  <div class="intercity-help">A documentação do Vá de Ônibus exige token emitido pela Fetranspor/Semove. Ele fica somente nesta sessão do navegador e é enviado à API para autenticar as consultas. A API de rotas retorna itinerário, linhas, paradas e tempo de percurso quando disponível; o quadro oficial de partidas deve ser conferido no DETRO.</div>
+ </div>
+</details>
 <div class="toolbar"><button class="primary" id="routeBtn">Traçar rota</button><button id="selectAll">Selecionar todos</button><button id="clearSel">Limpar seleção</button></div>
 <div class="stats"><div class="stat"><small>Clientes selecionados</small><strong id="count">0</strong></div><div class="stat"><small>Distância total</small><strong id="distance">—</strong></div><div class="stat"><small>Tempo estimado</small><strong id="duration">—</strong></div></div>
 <div class="status" id="status">Cadastre clientes para começar.</div>
@@ -70,12 +85,13 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{t
 <summary><span class="client-title-wrap">Clientes cadastrados <span class="badge" id="clientBadge">0 cliente(s)</span></span></summary>
 <div class="clients-body"><div id="clients"><p class="sub">Nenhum cliente cadastrado.</p></div></div>
 </details>
-<section class="card" style="margin-top:18px"><h3>Mapa com trajeto real</h3><div class="sub">O mapa desenha a geometria real da rota. No transporte público, o trajeto considera caminhada + ônibus/trem/metrô disponíveis e respeita a sequência de horários entre os clientes. <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Fontes do transporte público</a>.</div><div id="map"></div></section>
+<section class="card" style="margin-top:18px"><h3>Mapa com trajeto real</h3><div class="sub">O mapa desenha os trechos reais retornados pelo Vá de Ônibus/Semove (linhas intermunicipais), além de caminhada, ônibus, trem e metrô das fontes públicas gerais. Os horários oficiais de partida são consultados no DETRO.</div><div id="map"></div></section>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const $=id=>document.getElementById(id), KEY='solius_clients_v4';
 let clients=JSON.parse(localStorage.getItem(KEY)||'[]'), map, layer;
+let vdoToken=sessionStorage.getItem('solius_vdo_token')||'';
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function save(){localStorage.setItem(KEY,JSON.stringify(clients));render();}
 function initMap(){map=L.map('map').setView([-22.85,-43.3],10);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri — Sources: Esri, OpenStreetMap contributors'}).addTo(map);layer=L.layerGroup().addTo(map);}
@@ -301,6 +317,126 @@ function isRealTransitLeg(leg){
  const mode=String(leg?.mode||'').toUpperCase();
  return ['BUS','TROLLEYBUS','SUBWAY','METRO','SUBURBAN','RAIL','TRAIN','TRAM','VLT','FERRY','MONORAIL','FUNICULAR','GONDOLA','CABLE_CAR'].includes(mode);
 }
+const VDO_BASE='https://api.vadeonibus.com.br/VdoWS1.0/vdoconsulta/';
+const DETRO_TIMETABLE_URL='https://www.detro.rj.gov.br/regulares-tarifas-itinerario';
+function setVdoTokenStatus(message,isError=false){
+ const el=$('vdoTokenStatus');if(!el)return;
+ el.textContent=message;el.className='status'+(isError?' error':'');
+}
+function activateVdoToken(){
+ const value=$('vdoToken')?.value.trim()||'';
+ if(!value){setVdoTokenStatus('Cole primeiro o token fornecido pela Semove/Fetranspor.',true);return;}
+ vdoToken=value;
+ sessionStorage.setItem('solius_vdo_token',value);
+ setVdoTokenStatus('Token carregado nesta sessão. O Roteirizador tentará primeiro a base intermunicipal Vá de Ônibus/Semove.');
+}
+function clearVdoToken(){
+ vdoToken='';
+ sessionStorage.removeItem('solius_vdo_token');
+ if($('vdoToken'))$('vdoToken').value='';
+ setVdoTokenStatus('Token removido. As próximas rotas usarão apenas as fontes públicas gerais.');
+}
+$('saveVdoToken')?.addEventListener('click',activateVdoToken);
+$('clearVdoToken')?.addEventListener('click',clearVdoToken);
+if($('vdoToken')&&vdoToken){$('vdoToken').value=vdoToken;setVdoTokenStatus('Token carregado nesta sessão. A integração intermunicipal está habilitada.');}
+function vdoMode(type,line){
+ const t=String(type||'').toLowerCase();
+ if(t.includes('caminh'))return 'WALK';
+ if(t.includes('metr'))return 'SUBWAY';
+ if(t.includes('trem')||t.includes('supervia'))return 'RAIL';
+ if(t.includes('barca')||t.includes('ferry'))return 'FERRY';
+ if(t.includes('vlt')||t.includes('tram'))return 'TRAM';
+ if(t.includes('ônibus')||t.includes('onibus')||t.includes('bus')||line)return 'BUS';
+ return 'BUS';
+}
+function vdoApiRequest(service,params){
+ if(!vdoToken)return Promise.reject(Error('Integração intermunicipal desativada: informe o token Vá de Ônibus.'));
+ const query=new URLSearchParams({token:vdoToken,...params});
+ const url=VDO_BASE+service+'?'+query.toString();
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),25000);
+ return fetch(url,{method:'GET',headers:{Accept:'application/json'},signal:controller.signal})
+  .then(async response=>{
+   const body=await response.text();
+   if(!response.ok)throw Error('Vá de Ônibus respondeu HTTP '+response.status+'.');
+   let data;try{data=JSON.parse(body);}catch{throw Error('A API Vá de Ônibus retornou uma resposta que não é JSON.');}
+   const error=data?.erro||data?.error||data?.mensagemErro||data?.mensagem;
+   if(error&&(!data.listaRotaItem||!data.listaRotaItem.length))throw Error(String(error));
+   return data;
+  })
+  .catch(err=>{
+   if(err?.name==='AbortError')throw Error('A consulta ao Vá de Ônibus excedeu 25 segundos.');
+   if(err instanceof TypeError)throw Error('O navegador não conseguiu acessar a API Vá de Ônibus. Pode ser bloqueio de conexão/CORS do serviço.');
+   throw err;
+  })
+  .finally(()=>clearTimeout(timeout));
+}
+async function vdoTransitRoute(from,to){
+ const data=await vdoApiRequest('obterrotas',{
+  origemX:String(from.lon),origemY:String(from.lat),
+  destinoX:String(to.lon),destinoY:String(to.lat),
+  raioDeBusca:'1000',metodoOrdenacao:'3'
+ });
+ const routes=Array.isArray(data?.listaRotaItem)?data.listaRotaItem:[];
+ if(!routes.length)throw Error('A base Vá de Ônibus não encontrou itinerário para este trecho.');
+ const normalizeRoute=route=>{
+  const raw=Array.isArray(route?.viagens)?route.viagens:[];
+  let current={lat:Number(from.lat),lon:Number(from.lon),name:'Ponto de origem'};
+  let totalMeters=0,totalSeconds=0,hasApproxTime=false;
+  const legs=raw.map(trip=>{
+   const line=trip?.linha||null;
+   const mode=vdoMode(trip?.tipoDeTransporte,line);
+   const walk=mode==='WALK';
+   const rawDistance=Math.max(0,Number(trip?.distancia)||0);
+   const meters=walk?rawDistance:rawDistance*1000;
+   const encoded=String(trip?.polyline||'');
+   let coords=encoded?decodeTransitPolyline(encoded,5):[];
+   if(coords.length<2)coords=[];
+   const targetPoint=trip?.pontoDestino||{};
+   let end={lat:Number(targetPoint.lat),lon:Number(targetPoint.lon),name:targetPoint.referencia||targetPoint.logradouro||'Destino do trecho'};
+   if(!Number.isFinite(end.lat)||!Number.isFinite(end.lon)){
+    if(coords.length)end={lat:coords[coords.length-1][0],lon:coords[coords.length-1][1],name:'Destino do trecho'};
+    else end={lat:Number(to.lat),lon:Number(to.lon),name:'Destino do trecho'};
+   }
+   const stops=(Array.isArray(trip?.paradas)?trip.paradas:[]).map(st=>{
+    const g=st?.geometrico||{};
+    if(g.x==null||g.y==null)return null;
+    return {lat:Number(g.y),lon:Number(g.x),name:st.referencia||'Parada'};
+   }).filter(st=>Number.isFinite(st.lat)&&Number.isFinite(st.lon));
+   if(coords.length<2&&stops.length>=2)coords=stops.map(st=>[st.lat,st.lon]);
+   const apiMinutes=Math.max(0,Number(trip?.tempoViagem)||0);
+   let seconds=apiMinutes*60,estimated=false;
+   if(walk){if(!seconds)seconds=meters/1.25;estimated=!apiMinutes;}
+   else if(!seconds&&meters){
+    const kmh=mode==='RAIL'||mode==='SUBWAY'?28:20;
+    seconds=meters/(kmh*1000/3600);estimated=true;hasApproxTime=true;
+   }
+   if(estimated&&!walk)hasApproxTime=true;
+   const leg={
+    source:'vdo',mode,transitLeg:!walk,
+    routeShortName:line?.numero||'',
+    displayName:line?.vista||trip?.tipoDeTransporte||'Transporte público',
+    routeLongName:line?.vista||'',
+    agencyName:line?.empresa||line?.concessionaria||'',
+    headsign:end.name||'',
+    lineNumber:line?.numero||'',
+    from:current,to:end,intermediateStops:stops,
+    legGeometry:coords.length>=2?coords:null,
+    distance:meters,duration:seconds,durationEstimated:estimated,
+    warnings:Array.isArray(trip?.avisos)?trip.avisos:[]
+   };
+   totalMeters+=meters;totalSeconds+=seconds;current=end;
+   return leg;
+  });
+  const transitCount=legs.filter(isRealTransitLeg).length;
+  const walkingMeters=legs.filter(l=>l.mode==='WALK').reduce((sum,l)=>sum+l.distance,0);
+  return {source:'vdo',legs,meters:totalMeters,seconds:totalSeconds,transfers:Math.max(0,transitCount-1),walkingMeters,timeApprox:hasApproxTime};
+ };
+ const candidates=routes.map(normalizeRoute).filter(route=>route.legs.length&&route.legs.some(isRealTransitLeg));
+ candidates.sort((a,b)=>a.transfers-b.transfers||a.walkingMeters-b.walkingMeters||a.meters-b.meters);
+ if(!candidates.length)throw Error('O Vá de Ônibus não retornou trecho com linha de transporte público.');
+ return candidates[0];
+}
 async function transitRoute(from,to,departureAt){
  const dt=departureAt instanceof Date?departureAt:new Date(departureAt);
  if(Number.isNaN(dt.getTime()))throw Error('Data ou hora da rota inválida.');
@@ -353,14 +489,17 @@ async function transitRoute(from,to,departureAt){
 function fmt(sec){let m=Math.round(sec/60);return m<60?m+' min':Math.floor(m/60)+'h '+(m%60)+' min';}
 function fmtTime(value){if(!value)return '';const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
 function transitLegInfo(leg){
- const label=transitModeLabel(leg), dep=fmtTime(leg?.scheduledStartTime||leg?.startTime||leg?.departureTime), arr=fmtTime(leg?.scheduledEndTime||leg?.endTime||leg?.arrivalTime);
+ const label=transitModeLabel(leg),dep=fmtTime(leg?.scheduledStartTime||leg?.startTime||leg?.departureTime),arr=fmtTime(leg?.scheduledEndTime||leg?.endTime||leg?.arrivalTime);
  const route=leg?.routeShortName||leg?.displayName||leg?.routeLongName||'';
  const agency=leg?.agencyName||'';
  const from=leg?.from?.name||leg?.from?.stopName||'';
  const to=leg?.to?.name||leg?.to?.stopName||'';
  const head=leg?.headsign||'';
- if(!isRealTransitLeg(leg)) return '';
- return '<div class="transit-leg-detail"><b>'+esc(label)+'</b>'+(route&&route!==label?' · linha '+esc(route):'')+(agency?' · '+esc(agency):'')+(head?' → '+esc(head):'')+(dep&&arr?' · '+dep+'–'+arr:'')+(from&&to?'<br><span>'+esc(from)+' → '+esc(to)+'</span>':'')+'</div>';
+ if(!isRealTransitLeg(leg))return '';
+ const detro=leg?.source==='vdo'&&leg?.lineNumber?'<br><a class="vdo-schedule-link" href="'+DETRO_TIMETABLE_URL+'" target="_blank" rel="noopener">Consultar quadro oficial DETRO — linha '+esc(leg.lineNumber)+'</a>':'';
+ const estimated=leg?.durationEstimated?'<span class="vdo-leg-note">Duração aproximada; a API não informou tempo operacional deste trecho.</span>':'';
+ const warnings=Array.isArray(leg?.warnings)&&leg.warnings.length?'<span class="vdo-leg-note">'+esc(leg.warnings.join(' · '))+'</span>':'';
+ return '<div class="transit-leg-detail"><b>'+esc(label)+'</b>'+(route&&route!==label?' · linha '+esc(route):'')+(agency?' · '+esc(agency):'')+(head?' → '+esc(head):'')+(dep&&arr?' · '+dep+'–'+arr:'')+(from&&to?'<br><span>'+esc(from)+' → '+esc(to)+'</span>':'')+detro+estimated+warnings+'</div>';
 }
 function googleTransitUrl(origin,destination,departure){
  const params=new URLSearchParams({
@@ -391,125 +530,109 @@ async function runRoute(){
  if(!chosen.length){$('status').textContent='Marque ao menos um cliente na tabela.';$('status').className='status error';return;}
  const oVal=$('originSelect').value;let originText='',originClient=null;
  if(!oVal){$('status').textContent='Escolha a origem da rota.';$('status').className='status error';return;}
- if(oVal==='manual'){originText=$('manualOrigin').value.trim();if(!originText){$('status').textContent='Informe o endereço da origem.';$('status').className='status error';return;}}
+ if(oVal==='manual'){originText=$('manualOrigin').value.trim();if(!originText){$('status').textContent='Informe o endereço de origem.';$('status').className='status error';return;}}
  else{originClient=clients.find(c=>String(c.id)===oVal);originText=originClient?.address||'';}
  const targets=chosen.filter(c=>!originClient||c.id!==originClient.id);
- if(!targets.length){$('status').textContent='Selecione pelo menos um destino diferente da origem.';$('status').className='status error';return;}
+ if(!targets.length){$('status').textContent='Selecione pelo menos um cliente diferente da origem.';$('status').className='status error';return;}
  $('status').textContent='Localizando endereços...';$('status').className='status';
  $('distance').textContent='—';$('duration').textContent='—';$('routeDetails').innerHTML='';
  layer.clearLayers();
  try{
-  const origin=await geo(originText), pts=[origin];
+  const origin=await geo(originText),pts=[origin];
   for(const c of targets){$('status').textContent='Localizando '+c.name+'...';pts.push(await geo(c.address));}
   const mode=$('mode').value;let totalM=0,totalS=0;const bounds=[];
+  let usedVdo=false,vdoWarning='',estimatedPublicTime=false;
   L.marker([origin.lat,origin.lon],{icon:markerIcon(0,'origin')}).bindPopup('<b>Origem</b>').addTo(layer);bounds.push([origin.lat,origin.lon]);
   if(mode==='car'){
-    $('status').textContent='Calculando trajeto pelas ruas...';
-    const route=await carRoute(pts);totalM=route.distance;totalS=route.duration;
-    drawLine(route.geometry,'#0878c1');
-    const order=route.orderedNames||pts.map((_,i)=>i);
-    const orderedTargets=order.slice(1).map(idx=>targets[idx-1]).filter(Boolean);
-    const orderedPoints=route.orderedPoints||pts;
-    orderedPoints.slice(1).forEach((p,i)=>{const c=orderedTargets[i];const n=i+1;L.marker([p.lat,p.lon],{icon:markerIcon(n)}).bindPopup('<b>'+n+'. '+esc(c?.name||'Destino')+'</b><br>'+esc(c?.address||'')).addTo(layer);bounds.push([p.lat,p.lon]);});
-    const legs=route.orderedLegs||route.legs||[];
-    $('routeDetails').innerHTML=orderedTargets.map((c,i)=>{
-      const leg=legs[i], sec=Number(leg?.duration)||0, meters=Number(leg?.distance)||0;
-      return '<div class="stop"><div><b>'+(i+1)+'. '+esc(c.name)+'</b><div class="sub">'+esc(c.address)+'</div></div><span>'+fmt(sec)+(meters?' · '+(meters/1000).toFixed(1).replace('.',',')+' km':'')+'</span></div>';
-    }).join('');
+   $('status').textContent='Calculando trajeto pelas ruas...';
+   const route=await carRoute(pts);totalM=route.distance;totalS=route.duration;
+   drawLine(route.geometry,'#0878c1');
+   const order=route.orderedNames||pts.map((_,i)=>i);
+   const orderedTargets=order.slice(1).map(idx=>targets[idx-1]).filter(Boolean);
+   const orderedPoints=route.orderedPoints||pts;
+   orderedPoints.slice(1).forEach((p,i)=>{const client=orderedTargets[i],n=i+1;L.marker([p.lat,p.lon],{icon:markerIcon(n)}).bindPopup('<b>'+n+'. '+esc(client?.name||'Destino')+'</b><br>'+esc(client?.address||'')).addTo(layer);bounds.push([p.lat,p.lon]);});
+   const legs=route.orderedLegs||route.legs||[];
+   $('routeDetails').innerHTML=orderedTargets.map((client,i)=>{const leg=legs[i],sec=Number(leg?.duration)||0,meters=Number(leg?.distance)||0;return '<div class="stop"><div><b>'+(i+1)+'. '+esc(client.name)+'</b><div class="sub">'+esc(client.address)+'</div></div><span>'+fmt(sec)+(meters?' · '+(meters/1000).toFixed(1).replace('.',',')+' km':'')+'</span></div>';}).join('');
   }else{
-    let prev=pts[0],routeHtml='';
-    const routeDate=$('routeDate').value||new Date().toISOString().slice(0,10);
-    const departure=$('departure').value||'08:00';
-    let currentDeparture=new Date(routeDate+'T'+departure+':00');
-
-    if(Number.isNaN(currentDeparture.getTime()))throw Error('Data ou hora da rota inválida.');
-
-    for(let i=0;i<targets.length;i++){
-      $('status').textContent='Calculando transporte público: trecho '+(i+1)+' de '+targets.length+'...';
-      const tr=await transitRoute(prev,pts[i+1],currentDeparture);
-      totalM+=tr.meters;totalS+=tr.seconds;
-
-      for(const leg of tr.legs){
-        let geom=transitGeometry(leg);
-        const fallback=legFallbackGeometry(leg);
-        if(!geom&&fallback)geom=fallback;
-        if(geom&&geom.length>=2){
-          const color=transitModeColor(leg);
-          const feature={type:'Feature',geometry:{type:'LineString',coordinates:geom.map(p=>[p[1],p[0]])},properties:{}};
-          const transit=isRealTransitLeg(leg);
-          // A linha principal mostra exatamente a geometria devolvida pelo
-          // roteador. O halo torna ônibus/trem/metrô visíveis mesmo sobre
-          // o mapa detalhado.
-          drawLine(feature,color);
-          if(transit){
-            L.geoJSON(feature,{style:{color,weight:10,opacity:.22,lineCap:'round',lineJoin:'round'}}).addTo(layer);
-            const label=transitModeLabel(leg);
-            const route=leg?.routeShortName||leg?.routeLongName||'';
-            const headsign=leg?.headsign||'';
-            const stops=[leg?.from,...(leg?.intermediateStops||[]),leg?.to]
-              .filter(p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon)));
-            if(stops.length){
-              const mid=stops[Math.floor((stops.length-1)/2)];
-              L.marker([Number(mid.lat),Number(mid.lon)],{
-                icon:L.divIcon({
-                  className:'',
-                  html:'<div class="transit-line-label">'+esc(label)+(headsign?' → '+esc(headsign):'')+'</div>',
-                  iconSize:null
-                })
-              }).addTo(layer);
-            }
-          }
-        }
-
-        // Mostra embarque, desembarque e paradas intermediárias quando a API fornece.
-        if(isRealTransitLeg(leg)){
-          const stops=[leg.from,...(leg.intermediateStops||[]),leg.to]
-            .filter(p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon)));
-          stops.forEach((stop,si)=>{
-            const title=si===0?'Embarque':si===stops.length-1?'Desembarque':'Parada';
-            L.circleMarker([Number(stop.lat),Number(stop.lon)],{
-              radius:5,weight:2,color:transitModeColor(leg),fillColor:'#fff',fillOpacity:1
-            }).bindTooltip(title+': '+esc(stop.name||'Parada'),{direction:'top'}).addTo(layer);
-          });
-        }
-      }
-
-      // O sinalizador fica sempre na coordenada real do cliente, nunca no último
-      // ponto da geometria de caminhada/transporte.
-      const p=pts[i+1];
-      const n=i+1;
-      L.marker([p.lat,p.lon],{icon:markerIcon(n)})
-        .bindPopup('<b>'+n+'. '+esc(targets[i].name)+'</b><br>'+esc(targets[i].address||''))
-        .addTo(layer);
-      bounds.push([p.lat,p.lon]);
-
-      const modes=tr.legs.map(transitModeLabel).filter(Boolean);
-      const legDetails=tr.legs.map(transitLegInfo).filter(Boolean).join('');
-
-      const chegada=tr.endTime?new Date(tr.endTime):null;
-      const chegadaTxt=chegada&&!Number.isNaN(chegada.getTime())?chegada.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
-      routeHtml+='<div class="stop"><div><b>'+(i+1)+'. '+esc(targets[i].name)+'</b><div class="sub">'+esc(modes.join(' → '))+(chegadaTxt?' · chegada '+chegadaTxt:'')+'</div>'+legDetails+'</div><span>'+fmt(tr.seconds)+'</span></div>';
-
-      // O próximo trecho parte depois que este termina. Antes, todos os
-      // trechos eram consultados sempre às 08:00, produzindo horários incorretos.
-      if(tr.endTime){
-        const next=new Date(tr.endTime);
-        if(!Number.isNaN(next.getTime()))currentDeparture=next;
-      }
-      prev=pts[i+1];
+   let prev=pts[0],routeHtml='';
+   const routeDate=$('routeDate').value||new Date().toISOString().slice(0,10);
+   const departure=$('departure').value||'08:00';
+   let currentDeparture=new Date(routeDate+'T'+departure+':00-03:00');
+   if(Number.isNaN(currentDeparture.getTime()))throw Error('Data ou hora da rota inválida.');
+   for(let i=0;i<targets.length;i++){
+    const target=targets[i],point=pts[i+1],number=i+1;
+    $('status').textContent=(vdoToken?'Consultando linhas intermunicipais DETRO/Semove':'Consultando transporte público')+': trecho '+number+' de '+targets.length+'...';
+    let tr=null,transitousError='';
+    if(vdoToken){
+     try{tr=await vdoTransitRoute(prev,point);usedVdo=true;estimatedPublicTime=estimatedPublicTime||tr.timeApprox;}
+     catch(err){vdoWarning=err?.message||'Falha na integração intermunicipal';transitousError=vdoWarning;console.warn('Vá de Ônibus:',err);}
     }
-    $('routeDetails').innerHTML=routeHtml;
+    if(!tr){
+     try{tr=await transitRoute(prev,point,currentDeparture);}
+     catch(err){throw Error((transitousError?'Vá de Ônibus: '+transitousError+'. ':'')+(err?.message||'Nenhuma conexão pública encontrada.'));}
+    }
+    totalM+=Number(tr.meters)||0;totalS+=Number(tr.seconds)||0;
+    for(const leg of tr.legs){
+     let geom=transitGeometry(leg);
+     const fallback=legFallbackGeometry(leg);
+     if((!geom||geom.length<2)&&fallback&&fallback.length>=2)geom=fallback;
+     const color=transitModeColor(leg);
+     if(geom&&geom.length>=2){
+      const feature={type:'Feature',geometry:{type:'LineString',coordinates:geom.map(p=>[Number(p[1]),Number(p[0])])},properties:{}};
+      drawLine(feature,color);
+      if(isRealTransitLeg(leg)){
+       L.geoJSON(feature,{style:{color,weight:10,opacity:.22,lineCap:'round',lineJoin:'round'}}).addTo(layer);
+       const midpoint=geom[Math.floor(geom.length/2)];
+       if(midpoint){
+        const label=transitModeLabel(leg)+(leg?.routeShortName?' · '+leg.routeShortName:'');
+        L.marker([midpoint[0],midpoint[1]],{icon:L.divIcon({className:'',html:'<div class="transit-line-label">'+esc(label)+'</div>',iconSize:null})}).addTo(layer);
+       }
+      }
+      geom.forEach(p=>bounds.push([Number(p[0]),Number(p[1])]));
+     }
+     if(isRealTransitLeg(leg)){
+      const stops=[leg.from,...(leg.intermediateStops||[]),leg.to].filter(p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon)));
+      stops.forEach((stop,si)=>{
+       L.circleMarker([Number(stop.lat),Number(stop.lon)],{radius:5,weight:2,color:transitModeColor(leg),fillColor:'#fff',fillOpacity:1})
+        .bindTooltip((si===0?'Embarque: ':si===stops.length-1?'Desembarque: ':'Parada: ')+esc(stop.name||'Parada'),{direction:'top'}).addTo(layer);
+      });
+     }
+    }
+    L.marker([point.lat,point.lon],{icon:markerIcon(number)}).bindPopup('<b>'+number+'. '+esc(target.name)+'</b><br>'+esc(target.address||'')).addTo(layer);
+    bounds.push([point.lat,point.lon]);
+    const modes=tr.legs.map(transitModeLabel).filter(Boolean);
+    const legDetails=tr.legs.map(transitLegInfo).filter(Boolean).join('');
+    const arrival=tr.endTime?new Date(tr.endTime):null;
+    const arrivalText=arrival&&!Number.isNaN(arrival.getTime())?arrival.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+    const approx=tr.timeApprox||tr.legs.some(l=>l.durationEstimated);
+    estimatedPublicTime=estimatedPublicTime||approx;
+    routeHtml+='<div class="stop"><div><b>'+number+'. '+esc(target.name)+'</b><div class="sub">'+esc(modes.join(' → '))+(arrivalText?' · chegada '+arrivalText:'')+'</div>'+legDetails+'</div><span>'+(approx?'≈ ':'')+fmt(tr.seconds)+'</span></div>';
+    if(tr.endTime){const next=new Date(tr.endTime);if(!Number.isNaN(next.getTime()))currentDeparture=next;}
+    prev=point;
+   }
+   $('routeDetails').innerHTML=routeHtml;
   }
-  $('distance').textContent=(totalM/1000).toFixed(1).replace('.',',')+' km';$('duration').textContent=fmt(totalS);
-  map.fitBounds(bounds,{padding:[35,35]});$('status').textContent='Rota calculada. Confira o traçado e os trechos abaixo.';$('status').className='status';
+  $('distance').textContent=(totalM/1000).toFixed(1).replace('.',',')+' km';
+  $('duration').textContent=fmt(totalS)+(estimatedPublicTime?' aprox.':'');
+  map.fitBounds(bounds,{padding:[35,35]});
+  if(mode==='transit'&&usedVdo){
+   $('status').textContent='Rota intermunicipal encontrada pela base Vá de Ônibus/Semove. Confira a tabela oficial de partidas da linha no DETRO.'+(estimatedPublicTime?' Parte dos tempos é aproximada.':'');
+  }else if(mode==='transit'&&vdoToken&&vdoWarning){
+   $('status').textContent='A integração Semove não respondeu: '+vdoWarning+'. Foi tentada também a fonte pública geral.';
+  }else if(mode==='transit'&&!vdoToken){
+   $('status').textContent='Rota calculada pelas fontes públicas gerais. Para incluir linhas intermunicipais DETRO/Semove, habilite a integração e informe o token de acesso.';
+  }else{
+   $('status').textContent='Rota calculada. Confira o traçado e os trechos abaixo.';
+  }
+  $('status').className='status';
  }catch(e){
   console.error(e);
   $('status').textContent=e.message||'Falha ao calcular rota.';
   $('status').className='status error';
   if($('mode').value==='transit'&&typeof originText==='string'){
-    $('routeDetails').innerHTML=transitFallbackHtml(originText,targets);
+   $('routeDetails').innerHTML=transitFallbackHtml(originText,targets)+'<div class="note">Para habilitar rotas intermunicipais, abra “Integração intermunicipal DETRO / Semove” e informe o token de acesso. Consulte os horários oficiais no DETRO.</div>';
   }else{
-    $('routeDetails').innerHTML='<div class="note">O serviço gratuito pode estar indisponível ou não cobrir este endereço. Confira o endereço completo e tente novamente.</div>';
+   $('routeDetails').innerHTML='<div class="note">O serviço gratuito pode estar indisponível ou não cobrir este endereço. Confira o endereço completo e tente novamente.</div>';
   }
  }
 }
