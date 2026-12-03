@@ -304,104 +304,71 @@ function isRealTransitLeg(leg){
 async function transitRoute(from,to,departureAt){
  const dt=departureAt instanceof Date?departureAt:new Date(departureAt);
  if(Number.isNaN(dt.getTime()))throw Error('Data ou hora da rota inválida.');
-
- // Primeiro usamos o Transitland/OTP, que possui roteamento de transporte
- // público com caminhada, transferências, horários e geometria dos trechos.
- // O Transitous fica como segunda fonte.
- const transitlandParams=[
-  'fromPlace='+encodeURIComponent(from.lat+','+from.lon),
-  'toPlace='+encodeURIComponent(to.lat+','+to.lon),
-  'time='+encodeURIComponent(dt.toISOString()),
-  'arriveBy=false',
-  'numItineraries=8',
-  'maxWalkDistance=5000',
-  'maxPreTransitTime=10800',
-  'maxPostTransitTime=10800',
-  'maxTransfers=8',
-  'language=pt-BR'
- ].join('&');
+ const iso=dt.toISOString();
 
  const normalizeItinerary=it=>{
   if(!it)return null;
-  const legs=(it.legs||[]).map(l=>({
-   ...l,
-   transitLeg:isRealTransitLeg(l)
-  }));
+  const legs=(it.legs||[]).map(l=>({...l,transitLeg:l?.transitLeg===true||isRealTransitLeg(l)}));
   if(!legs.some(isRealTransitLeg))return null;
   return {
+   ...it,
    seconds:Number(it.duration)||legs.reduce((s,l)=>s+(Number(l.duration)||0),0),
    meters:Number(it.distance)||legs.reduce((s,l)=>s+(Number(l.distance)||0),0),
    legs,
-   startTime:it.startTime,
-   endTime:it.endTime,
+   startTime:it.startTime||legs[0]?.startTime,
+   endTime:it.endTime||legs[legs.length-1]?.endTime,
    transfers:Number(it.transfers)||0
   };
  };
 
- try{
-  const r=await fetch('https://transit.land/api/v2/routing/otp/plan?'+transitlandParams,{headers:{'Accept':'application/json'}});
-  const body=await r.text();
-  if(r.ok){
-   let data=null;
-   try{data=JSON.parse(body);}catch{}
-   const list=data?.plan?.itineraries||data?.itineraries||[];
-   const candidates=list.map(normalizeItinerary).filter(Boolean).sort((a,b)=>{
-    if(a.transfers!==b.transfers)return a.transfers-b.transfers;
-    return a.seconds-b.seconds;
-   });
-   if(candidates[0])return candidates[0];
-  }else{
-   console.warn('Transitland HTTP '+r.status,body.slice(0,300));
-  }
- }catch(e){console.warn('Transitland falhou',e);}
+ // Tenta diferentes raios porque o ponto informado pode ficar longe da
+ // primeira parada. Transitous/MOTIS é a fonte pública do roteamento.
+ for(const cfg of [
+  {radius:10000,maxPre:3600,maxPost:3600,searchWindow:21600},
+  {radius:5000,maxPre:3600,maxPost:3600,searchWindow:21600},
+  {radius:2500,maxPre:1800,maxPost:1800,searchWindow:10800}
+ ]){
+  const params=[
+   'fromPlace='+encodeURIComponent(from.lat+','+from.lon),
+   'toPlace='+encodeURIComponent(to.lat+','+to.lon),
+   'radius='+cfg.radius,
+   'time='+encodeURIComponent(iso),
+   'arriveBy=false',
+   'searchWindow='+cfg.searchWindow,
+   'maxTransfers=8',
+   'maxPreTransitTime='+cfg.maxPre,
+   'maxPostTransitTime='+cfg.maxPost,
+   'maxTravelTime=720',
+   'maxMatchingDistance=250',
+   'transitModes=TRANSIT',
+   'directModes=',
+   'preTransitModes=WALK',
+   'postTransitModes=WALK',
+   'joinInterlinedLegs=false',
+   'detailedTransfers=true',
+   'showIntermediateStops=true',
+   'withScheduledSkippedStops=true',
+   'timetableView=true',
+   'numItineraries=8',
+   'maxItineraries=8',
+   'realtimeMode=OFF',
+   'language=pt-BR'
+  ].join('&');
 
- // Segunda fonte: Transitous.
- const when=encodeURIComponent(dt.toISOString());
- const baseParams=[
-  'fromPlace='+encodeURIComponent(from.lat+','+from.lon),
-  'toPlace='+encodeURIComponent(to.lat+','+to.lon),
-  'time='+when,
-  'arriveBy=false',
-  'searchWindow=86400',
-  'maxTransfers=8',
-  'maxTravelTime=21600',
-  'maxPreTransitTime=10800',
-  'maxPostTransitTime=10800',
-  'maxMatchingDistance=8000',
-  'detailedLegs=true',
-  'detailedTransfers=true',
-  'showIntermediateStops=true',
-  'withScheduledSkippedStops=true',
-  'joinInterlinedLegs=false',
-  'useRoutedTransfers=true',
-  'transitModes=BUS,TROLLEYBUS,SUBWAY,SUBURBAN,TRAM,RAIL,FERRY,MONORAIL,FUNICULAR,CABLE_CAR',
-  'directModes=',
-  'preTransitModes=WALK',
-  'postTransitModes=WALK',
-  'maxDirectTime=0',
-  'fastestDirectFactor=100',
-  'timetableView=true',
-  'numItineraries=10',
-  'maxItineraries=10',
-  'language=pt-BR'
- ].join('&');
-
- for(const realtimeMode of ['REALTIME','OFF']){
   try{
-   const r=await fetch('https://api.transitous.org/api/v6/plan?'+baseParams+'&realtimeMode='+realtimeMode,{headers:{'Accept':'application/json'}});
+   const r=await fetch('https://api.transitous.org/api/v6/plan?'+params,{headers:{'Accept':'application/json'}});
    const body=await r.text();
-   if(!r.ok)continue;
-   const data=JSON.parse(body);
-   const candidates=(data?.itineraries||[]).map(normalizeItinerary).filter(Boolean).sort((a,b)=>{
-    if(a.transfers!==b.transfers)return a.transfers-b.transfers;
-    return a.seconds-b.seconds;
-   });
+   if(!r.ok){console.warn('Transitous HTTP '+r.status,body.slice(0,500));continue;}
+   let data;try{data=JSON.parse(body);}catch{continue;}
+   const candidates=(Array.isArray(data?.itineraries)?data.itineraries:[])
+    .map(normalizeItinerary).filter(Boolean)
+    .sort((a,b)=>a.transfers!==b.transfers?a.transfers-b.transfers:a.seconds-b.seconds);
    if(candidates[0])return candidates[0];
-  }catch(e){console.warn('Transitous '+realtimeMode+' falhou',e);}
+  }catch(e){console.warn('Transitous falhou',e);}
  }
-
- throw Error('Não foi encontrada uma rota de transporte público para este trecho e horário nas fontes disponíveis.');
-}function fmt(sec){let m=Math.round(sec/60);return m<60?m+' min':Math.floor(m/60)+'h '+(m%60)+' min';}
+ throw Error('Não foi encontrada uma rota de transporte público para este trecho, data e horário nas fontes públicas disponíveis.');
+}
+function fmt(sec){let m=Math.round(sec/60);return m<60?m+' min':Math.floor(m/60)+'h '+(m%60)+' min';}
 function fmtTime(value){if(!value)return '';const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
 function transitLegInfo(leg){
  const label=transitModeLabel(leg), dep=fmtTime(leg?.startTime||leg?.departureTime), arr=fmtTime(leg?.endTime||leg?.arrivalTime);
@@ -427,7 +394,7 @@ function transitFallbackHtml(originText,targets){
   const url=googleTransitUrl(originText,c.address);
   return '<a class="btn primary" style="margin:4px 6px 4px 0" target="_blank" rel="noopener" href="'+url+'">Abrir trecho '+(i+1)+' no Google Maps</a>';
  }).join('');
- return '<div class="note"><b>O roteador público gratuito não encontrou esta viagem.</b><br>O problema não é o seu cadastro: a base pública usada pelo sistema tem dados de ônibus do município do Rio de Janeiro, mas não cobre de forma completa as linhas intermunicipais de Duque de Caxias. Para não inventar uma rota, deixei os trechos prontos para o Google Maps, que calcula o transporte público no momento da consulta.<div style="margin-top:8px">'+items+'</div></div>';
+ return '<div class="note"><b>Não foi encontrada uma conexão de transporte público para este trecho no horário informado.</b><br>O sistema consultou caminhada, ônibus, metrô, trem, VLT e outros modos disponíveis. Para não inventar linha ou horário, o trecho pode ser conferido no Google Maps.<div style="margin-top:8px">'+items+'</div></div>';
 }
 function drawLine(geojson,color){
  L.geoJSON(geojson,{style:{color,weight:6,opacity:.92,lineCap:'round',lineJoin:'round'}}).addTo(layer);
@@ -556,7 +523,7 @@ async function runRoute(){
   console.error(e);
   $('status').textContent=e.message||'Falha ao calcular rota.';
   $('status').className='status error';
-  if(mode==='transit'&&typeof originText==='string'){
+  if($('mode').value==='transit'&&typeof originText==='string'){
     $('routeDetails').innerHTML=transitFallbackHtml(originText,targets);
   }else{
     $('routeDetails').innerHTML='<div class="note">O serviço gratuito pode estar indisponível ou não cobrir este endereço. Confira o endereço completo e tente novamente.</div>';
