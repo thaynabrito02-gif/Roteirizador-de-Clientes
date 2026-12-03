@@ -364,12 +364,25 @@ async function runRoute(){
         routeHtml+='<div class="stop"><div><b>'+(i+1)+'. '+esc(routeTargets[i].name)+'</b><div class="sub">'+tr.legs.map(l=>esc(l.routeShortName||l.mode||'Caminhada')).join(' → ')+'</div></div><span>'+fmt(tr.seconds)+'</span></div>';
       }catch(err){
         transitFallback=true;
-        L.marker([p.lat,p.lon],{icon:markerIcon(n)})
-          .bindPopup('<b>'+n+'. '+esc(targets[i].name)+'</b><br>'+esc(routeTargets[i].address||''))
-          .addTo(layer);
-        bounds.push([p.lat,p.lon]);
-        const link=googleTransitUrl(prev,p);
-        routeHtml+='<div class="stop"><div><b>'+(i+1)+'. '+esc(targets[i].name)+'</b><div class="sub">O serviço gratuito não encontrou este trecho. O Google Maps pode calcular ônibus, trem, metrô e integrações para o horário informado.</div></div><a class="btn primary" href="'+link+'" target="_blank" rel="noopener">Abrir transporte público</a></div>';
+        try{
+          const fallback=await carSequentialRoute([prev,p]);
+          totalM+=fallback.distance;
+          totalS+=fallback.duration;
+          const fallbackCoords=fallback.legs.flatMap(l=>l.geometry?.coordinates||[]);
+          if(fallbackCoords.length)drawLine({type:'LineString',coordinates:fallbackCoords},'#d88919');
+          L.marker([p.lat,p.lon],{icon:markerIcon(n)})
+            .bindPopup('<b>'+n+'. '+esc(target.name)+'</b><br>'+esc(target.address||'')+'<br><b>Alternativa viária</b>')
+            .addTo(layer);
+          fallbackCoords.forEach(x=>{if(Array.isArray(x)&&x.length>=2)bounds.push([x[1],x[0]]);});
+          bounds.push([p.lat,p.lon]);
+          routeHtml+='<div class="stop"><div><b>'+(i+1)+'. '+esc(target.name)+'</b><div class="sub">Transporte público não encontrado para este trecho. Foi desenhada automaticamente uma alternativa viária no mapa.</div></div><span>'+fmt(fallback.duration)+' · '+(fallback.distance/1000).toFixed(1).replace('.',',')+' km</span></div>';
+        }catch(fallbackErr){
+          L.marker([p.lat,p.lon],{icon:markerIcon(n)})
+            .bindPopup('<b>'+n+'. '+esc(target.name)+'</b><br>'+esc(target.address||''))
+            .addTo(layer);
+          bounds.push([p.lat,p.lon]);
+          routeHtml+='<div class="stop"><div><b>'+(i+1)+'. '+esc(target.name)+'</b><div class="sub">Não foi possível calcular este trecho automaticamente. Confira o endereço.</div></div></div>';
+        }
       }
       prev=p;prevTarget=target;
     }if(transitFallback){
@@ -379,7 +392,7 @@ async function runRoute(){
     $('routeDetails').innerHTML=routeHtml;
   }
   $('distance').textContent=totalM>0?(totalM/1000).toFixed(1).replace('.',',')+' km':'—';$('duration').textContent=totalS>0?fmt(totalS):'—';
-  map.fitBounds(bounds,{padding:[35,35]});$('status').textContent='Rota calculada. Confira o traçado e os trechos abaixo.';$('status').className='status';
+  map.fitBounds(bounds,{padding:[35,35]});$('status').textContent=transitFallback?'Rota calculada. Os trechos públicos disponíveis estão em verde; alternativas viárias estão em laranja.':'Rota calculada. Confira o traçado e os trechos abaixo.';$('status').className='status';
  }catch(e){console.error(e);$('status').textContent=e.message||'Falha ao calcular rota.';$('status').className='status error';$('routeDetails').innerHTML='<div class="note">O serviço gratuito pode estar indisponível ou não cobrir este endereço. Confira o endereço completo e tente novamente.</div>';}
 }
 $('routeBtn').onclick=runRoute;
