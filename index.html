@@ -304,80 +304,63 @@ function isRealTransitLeg(leg){
 async function transitRoute(from,to,departureAt){
  const dt=departureAt instanceof Date?departureAt:new Date(departureAt);
  if(Number.isNaN(dt.getTime()))throw Error('Data ou hora da rota inválida.');
- const iso=dt.toISOString();
-
- const normalizeItinerary=it=>{
-  if(!it)return null;
-  const legs=(it.legs||[]).map(l=>({...l,transitLeg:l?.transitLeg===true||isRealTransitLeg(l)}));
-  if(!legs.some(isRealTransitLeg))return null;
-  return {
-   ...it,
-   seconds:Number(it.duration)||legs.reduce((s,l)=>s+(Number(l.duration)||0),0),
-   meters:Number(it.distance)||legs.reduce((s,l)=>s+(Number(l.distance)||0),0),
-   legs,
-   startTime:it.startTime||legs[0]?.startTime,
-   endTime:it.endTime||legs[legs.length-1]?.endTime,
-   transfers:Number(it.transfers)||0
+ const normalizeItinerary=(it,source)=>{
+  if(!it||!Array.isArray(it.legs))return null;
+  const legs=it.legs.map(l=>({...l,transitLeg:isRealTransitLeg(l)}));
+  const transitLegs=legs.filter(isRealTransitLeg);
+  if(!transitLegs.length)return null;
+  return {...it,source,legs,
+   seconds:Number(it.duration)||legs.reduce((a,l)=>a+(Number(l.duration)||0),0),
+   meters:Number(it.distance)||legs.reduce((a,l)=>a+(Number(l.distance)||0),0),
+   transfers:Number.isFinite(Number(it.transfers))?Number(it.transfers):Math.max(0,transitLegs.length-1),
+   startTime:it.startTime||legs[0]?.startTime||legs[0]?.scheduledStartTime,
+   endTime:it.endTime||legs[legs.length-1]?.endTime||legs[legs.length-1]?.scheduledEndTime
   };
  };
-
- // Tenta diferentes raios porque o ponto informado pode ficar longe da
- // primeira parada. Transitous/MOTIS é a fonte pública do roteamento.
- for(const cfg of [
-  {radius:10000,maxPre:3600,maxPost:3600,searchWindow:21600},
-  {radius:5000,maxPre:3600,maxPost:3600,searchWindow:21600},
-  {radius:2500,maxPre:1800,maxPost:1800,searchWindow:10800}
- ]){
-  const params=[
-   'fromPlace='+encodeURIComponent(from.lat+','+from.lon),
-   'toPlace='+encodeURIComponent(to.lat+','+to.lon),
-   'radius='+cfg.radius,
-   'time='+encodeURIComponent(iso),
-   'arriveBy=false',
-   'searchWindow='+cfg.searchWindow,
-   'maxTransfers=8',
-   'maxPreTransitTime='+cfg.maxPre,
-   'maxPostTransitTime='+cfg.maxPost,
-   'maxTravelTime=720',
-   'maxMatchingDistance=250',
-   'transitModes=TRANSIT',
-   'directModes=',
-   'preTransitModes=WALK',
-   'postTransitModes=WALK',
-   'joinInterlinedLegs=false',
-   'detailedTransfers=true',
-   'showIntermediateStops=true',
-   'withScheduledSkippedStops=true',
-   'timetableView=true',
-   'numItineraries=8',
-   'maxItineraries=8',
-   'realtimeMode=OFF',
-   'language=pt-BR'
-  ].join('&');
-
+ const buildUrl=(version,wide=false)=>{
+  const p=new URLSearchParams();
+  p.set('fromPlace',from.lat+','+from.lon);p.set('toPlace',to.lat+','+to.lon);
+  p.set('time',dt.toISOString());p.set('arriveBy','false');
+  p.set('radius',wide?'5000':'3000');p.set('maxTransfers','8');p.set('maxTravelTime','1440');
+  p.set('maxMatchingDistance',wide?'1000':'500');p.set('transitModes','TRANSIT');p.set('directModes','');
+  p.set('preTransitModes','WALK');p.set('postTransitModes','WALK');
+  p.set('maxPreTransitTime','900');p.set('maxPostTransitTime','900');
+  p.set('detailedLegs','true');p.set('detailedTransfers','true');p.set('joinInterlinedLegs','false');
+  p.set('timetableView','false');p.set('numItineraries','8');p.set('maxItineraries','8');
+  p.set('withScheduledSkippedStops','true');p.set('realtimeMode','OFF');p.set('fastestDirectFactor','0');
+  p.set('language','pt');p.set('timeout','20');
+  return 'https://api.transitous.org/api/'+version+'/plan?'+p.toString();
+ };
+ let lastError='';
+ for(const [version,wide] of [['v6',false],['v5',false],['v6',true]]){
   try{
-   const r=await fetch('https://api.transitous.org/api/v6/plan?'+params,{headers:{'Accept':'application/json'}});
-   const body=await r.text();
-   if(!r.ok){console.warn('Transitous HTTP '+r.status,body.slice(0,500));continue;}
-   let data;try{data=JSON.parse(body);}catch{continue;}
-   const candidates=(Array.isArray(data?.itineraries)?data.itineraries:[])
-    .map(normalizeItinerary).filter(Boolean)
-    .sort((a,b)=>a.transfers!==b.transfers?a.transfers-b.transfers:a.seconds-b.seconds);
+   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),22000);
+   const response=await fetch(buildUrl(version,wide),{headers:{Accept:'application/json'},signal:ctl.signal});
+   clearTimeout(timer);const body=await response.text();
+   if(!response.ok){lastError=version+' respondeu HTTP '+response.status;continue;}
+   const data=JSON.parse(body);
+   const raw=Array.isArray(data?.itineraries)?data.itineraries:(Array.isArray(data?.plan?.itineraries)?data.plan.itineraries:[]);
+   const candidates=raw.map(x=>normalizeItinerary(x,version)).filter(Boolean).sort((a,b)=>{
+    const at=a.legs.filter(isRealTransitLeg).length,bt=b.legs.filter(isRealTransitLeg).length;
+    return bt-at||a.transfers-b.transfers||a.seconds-b.seconds;
+   });
    if(candidates[0])return candidates[0];
-  }catch(e){console.warn('Transitous falhou',e);}
+   lastError=version+' não encontrou uma conexão com transporte público.';
+  }catch(err){lastError=version+' indisponível: '+(err?.name==='AbortError'?'tempo esgotado':err?.message||'erro de rede');}
  }
- throw Error('Não foi encontrada uma rota de transporte público para este trecho, data e horário nas fontes públicas disponíveis.');
+ throw Error(lastError||'Nenhuma conexão de transporte público foi encontrada.');
 }
 function fmt(sec){let m=Math.round(sec/60);return m<60?m+' min':Math.floor(m/60)+'h '+(m%60)+' min';}
 function fmtTime(value){if(!value)return '';const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
 function transitLegInfo(leg){
- const label=transitModeLabel(leg), dep=fmtTime(leg?.startTime||leg?.departureTime), arr=fmtTime(leg?.endTime||leg?.arrivalTime);
- const route=leg?.routeShortName||leg?.routeLongName||'';
+ const label=transitModeLabel(leg), dep=fmtTime(leg?.scheduledStartTime||leg?.startTime||leg?.departureTime), arr=fmtTime(leg?.scheduledEndTime||leg?.endTime||leg?.arrivalTime);
+ const route=leg?.routeShortName||leg?.displayName||leg?.routeLongName||'';
+ const agency=leg?.agencyName||'';
  const from=leg?.from?.name||leg?.from?.stopName||'';
  const to=leg?.to?.name||leg?.to?.stopName||'';
  const head=leg?.headsign||'';
  if(!isRealTransitLeg(leg)) return '';
- return '<div class="transit-leg-detail"><b>'+esc(label)+'</b>'+(route&&route!==label?' · linha '+esc(route):'')+(head?' → '+esc(head):'')+(dep&&arr?' · '+dep+'–'+arr:'')+(from&&to?'<br><span>'+esc(from)+' → '+esc(to)+'</span>':'')+'</div>';
+ return '<div class="transit-leg-detail"><b>'+esc(label)+'</b>'+(route&&route!==label?' · linha '+esc(route):'')+(agency?' · '+esc(agency):'')+(head?' → '+esc(head):'')+(dep&&arr?' · '+dep+'–'+arr:'')+(from&&to?'<br><span>'+esc(from)+' → '+esc(to)+'</span>':'')+'</div>';
 }
 function googleTransitUrl(origin,destination,departure){
  const params=new URLSearchParams({
@@ -394,7 +377,7 @@ function transitFallbackHtml(originText,targets){
   const url=googleTransitUrl(originText,c.address);
   return '<a class="btn primary" style="margin:4px 6px 4px 0" target="_blank" rel="noopener" href="'+url+'">Abrir trecho '+(i+1)+' no Google Maps</a>';
  }).join('');
- return '<div class="note"><b>Não foi encontrada uma conexão de transporte público para este trecho no horário informado.</b><br>O sistema consultou caminhada, ônibus, metrô, trem, VLT e outros modos disponíveis. Para não inventar linha ou horário, o trecho pode ser conferido no Google Maps.<div style="margin-top:8px">'+items+'</div></div>';
+ return '<div class="note"><b>Não foi encontrada uma conexão de transporte público nos dados públicos consultados para este trecho e horário.</b><br>O sistema tenta automaticamente mais de uma versão do roteador e não inventa linha ou horário quando a fonte não possui cobertura.<div style="margin-top:8px">'+items+'</div></div>';
 }
 function drawLine(geojson,color){
  L.geoJSON(geojson,{style:{color,weight:6,opacity:.92,lineCap:'round',lineJoin:'round'}}).addTo(layer);
