@@ -22,6 +22,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html _site/index.html
+          if [ -d v2 ]; then cp -R v2 _site/v2; fi
           if [ -f solius-logo.png ]; then cp solius-logo.png _site/solius-logo.png; fi
           touch _site/.nojekyll
       - name: Enviar artefato
