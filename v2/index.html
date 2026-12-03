@@ -83,38 +83,70 @@ $('clearSel').onclick=()=>{clients.forEach(c=>c.selected=false);save();};
 async function geo(q){
  const original=String(q||'').trim();
  if(!original)throw Error('Endereço vazio.');
+
  const normalize=s=>String(s||'')
-  .replace(/\\bESQUINA\\s+COM\\b[\\s\\S]*?(?=\\bCENTRO\\b|\\bBAIRRO\\b|\\bCEP\\b|$)/i,' ')
-  .replace(/\\s+/g,' ')
-  .replace(/\\s*,\\s*/g,', ')
-  .replace(/\\s*-\\s*/g,' ')
-  .replace(/\\bAV\\.?\\b/gi,'Avenida')
-  .replace(/\\bR\\.?\\b/gi,'Rua')
-  .replace(/\\bROD\\.?\\b/gi,'Rodovia')
+  .replace(/\bESQUINA\s+COM\b[\s\S]*?(?=\bCENTRO\b|\bBAIRRO\b|\bCEP\b|$)/i,' ')
+  .replace(/\s+/g,' ')
+  .replace(/\s*,\s*/g,', ')
+  .replace(/\s*-\s*/g,' ')
+  .replace(/\bAV\.?\b/gi,'Avenida')
+  .replace(/\bR\.?\b/gi,'Rua')
+  .replace(/\bROD\.?\b/gi,'Rodovia')
   .trim();
+
  const clean=normalize(original);
+
+ // Gera várias formas. Alguns cadastros vêm sem vírgulas entre bairro/cidade.
  const candidates=[...new Set([
-  original,clean,clean.replace(/,?\\s*Brasil$/i,''),clean+', RJ, Brasil'
+  original,
+  clean,
+  clean+', RJ',
+  clean+', Rio de Janeiro',
+  clean+', Rio de Janeiro, Brasil',
+  clean.replace(/\bCENTRO\s+(ANGRA DOS REIS)\b/i,'CENTRO, $1, RJ'),
+  clean.replace(/\bCENTRO\s+(CAMPOS DOS GOYTACAZES)\b/i,'CENTRO, $1, RJ')
  ])];
- const searchNominatim=async query=>{
-  const u='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=br&q='+encodeURIComponent(query+', Brasil');
+
+ const tryNominatim=async query=>{
+  const u='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=br&q='+encodeURIComponent(query);
   const r=await fetch(u,{headers:{'Accept':'application/json'}});
-  if(!r.ok)throw Error('HTTP '+r.status);
+  if(!r.ok)throw Error('Nominatim HTTP '+r.status);
   const j=await r.json();
-  const br=(j||[]).filter(v=>String(v?.address?.country_code||'').toLowerCase()==='br');
-  const x=br[0]||(j||[])[0];
+  const x=(j||[]).find(v=>String(v?.address?.country_code||'').toLowerCase()==='br')||(j||[])[0];
   if(x?.lat&&x?.lon)return {lat:Number(x.lat),lon:Number(x.lon),label:x.display_name||query};
   return null;
  };
+
+ const tryArcGIS=async query=>{
+  const u='https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine='+encodeURIComponent(query+', Brasil')+'&maxLocations=5&outFields=Match_addr,Addr_type,City,Region&f=json';
+  const r=await fetch(u,{headers:{'Accept':'application/json'}});
+  if(!r.ok)throw Error('ArcGIS HTTP '+r.status);
+  const j=await r.json();
+  const candidates=j.candidates||[];
+  const br=candidates.filter(x=>/Brasil|Brazil|Rio de Janeiro/i.test([x.address,x.attributes?.City,x.attributes?.Region].join(' ')));
+  const x=(br.length?br:candidates).sort((a,b)=>(b.score||0)-(a.score||0))[0];
+  if(x?.location?.y!=null&&x?.location?.x!=null&&(x.score==null||x.score>=70))
+    return {lat:Number(x.location.y),lon:Number(x.location.x),label:x.address||query};
+  return null;
+ };
+
  let last=null;
+
+ // ArcGIS primeiro: costuma interpretar melhor endereços brasileiros incompletos.
  for(const query of candidates){
-  try{const x=await searchNominatim(query);if(x)return x;}catch(e){last=e;}
+  try{const x=await tryArcGIS(query);if(x)return x;}catch(e){last=e;}
  }
- for(const query of candidates.slice(0,3)){
+
+ for(const query of candidates){
+  try{const x=await tryNominatim(query);if(x)return x;}catch(e){last=e;}
+ }
+
+ // Última tentativa com Photon.
+ for(const query of candidates.slice(0,5)){
   try{
    const u='https://photon.komoot.io/api/?limit=5&q='+encodeURIComponent(query+', Brasil');
    const r=await fetch(u,{headers:{'Accept':'application/json'}});
-   if(!r.ok)throw Error('HTTP '+r.status);
+   if(!r.ok)throw Error('Photon HTTP '+r.status);
    const j=await r.json();
    const features=j.features||[];
    const x=features.find(v=>/Brasil|Brazil/i.test([v?.properties?.country,v?.properties?.countrycode].join(' ')))||features[0];
@@ -122,7 +154,8 @@ async function geo(q){
    if(Array.isArray(co)&&co.length>=2)return {lat:Number(co[1]),lon:Number(co[0]),label:x.properties?.name||query};
   }catch(e){last=e;}
  }
- throw Error('Não consegui localizar este endereço: '+original+'. Tente cadastrar no formato "Rua/Avenida, número, bairro, cidade - UF".'+(last?.message?' ('+last.message+')':''));
+
+ throw Error('Não consegui localizar este endereço: '+original+'. Tente "Rua, número, bairro, cidade - UF".'+(last?.message?' ('+last.message+')':''));
 }
 async function carRoute(coords){
  const coord=coords.map(p=>p.lon+','+p.lat).join(';');
