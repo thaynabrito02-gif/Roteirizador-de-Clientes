@@ -14,8 +14,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar repositório
+      - name: Baixar repositório completo para auditoria do histórico
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verificar vazamento de credenciais no histórico
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Configurar Pages
         uses: actions/configure-pages@v5
       - name: Preparar site
