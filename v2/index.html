@@ -15,7 +15,7 @@ main{max-width:1380px;margin:26px auto;padding:0 20px}.intro{display:flex;justif
 h3{margin:0 0 7px;font-size:17px}.sub{color:var(--muted);font-size:12px;margin-bottom:18px;line-height:1.4}
 .field{margin:12px 0}.field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}.req{color:#d33}
 input,select,textarea{width:100%;border:1px solid #cbd7e0;border-radius:10px;padding:11px 12px;font:14px inherit;color:var(--ink);background:#fff}textarea{min-height:76px;resize:vertical}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{grid-template-columns:1fr 1fr 1fr}.priority-panel{margin:10px 0 14px;border:1px solid var(--line);border-radius:12px;background:#f8fafc}.priority-panel summary{cursor:pointer;padding:12px 14px;font-weight:700;list-style:none}.priority-panel summary::-webkit-details-marker{display:none}.priority-body{padding:0 14px 14px}.edit-btn{background:#eef7ff;color:#075b93}.editing{border:2px solid #0878b9}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{grid-template-columns:1fr 1fr}.row3 .field:last-child{grid-column:1/-1}.form-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}.editing{background:#f8fbfd;border-radius:12px;padding:10px;margin:-10px}.editing .form-actions{margin-top:4px}.priority-panel{margin:10px 0 14px;border:1px solid var(--line);border-radius:12px;background:#f8fafc}.priority-panel summary{cursor:pointer;padding:12px 14px;font-weight:700;list-style:none}.priority-panel summary::-webkit-details-marker{display:none}.priority-body{padding:0 14px 14px}.edit-btn{background:#eef7ff;color:#075b93}.edit-btn:hover{background:#dcefff}
 button,.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer;background:#edf3f7;color:var(--ink);text-decoration:none;display:inline-block}
 .primary{background:var(--blue2);color:#fff}.danger{background:#fff0f0;color:#a22}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .note{background:#f1f7fb;border:1px solid #dfedf5;padding:11px;border-radius:10px;color:#536b7d;font-size:12px;line-height:1.45;margin:14px 0}
@@ -35,7 +35,7 @@ button,.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor
 .route-marker.c1{background:#e53935}.route-marker.c2{background:#fb8c00}.route-marker.c3{background:#1e88e5}.route-marker.c4{background:#8e24aa}.route-marker.c5{background:#00897b}.route-marker.c6{background:#6d4c41}.route-marker.c7{background:#3949ab}.route-marker.c8{background:#c0ca33}.route-marker.c9{background:#d81b60}.route-marker.c10{background:#546e7a}
 table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}th{background:#f6f9fb;color:#607487;font-size:10px;text-transform:uppercase}
 .check{width:17px;height:17px}.stops{margin-top:14px}.stop{padding:12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.stop:last-child{border:0}.badge{display:inline-block;background:#eaf4fa;color:#075b93;padding:4px 8px;border-radius:20px;font-size:11px}
-@media(max-width:900px){.layout{grid-template-columns:1fr}.row{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}header{padding:10px 15px}.logo{width:86px;height:52px}header h1{font-size:16px}main{padding:0 12px}}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.row,.row3{grid-template-columns:1fr}.row3 .field:last-child{grid-column:auto}.stats{grid-template-columns:1fr 1fr}header{padding:10px 15px}.logo{width:86px;height:52px}header h1{font-size:16px}main{padding:0 12px}}
 </style></head>
 <body>
 <header><div class="brand"><img class="logo" src="solius-logo.png" onerror="this.style.display='none'"><div><h1>Roteirizador de Clientes</h1><p>Solius Tecnologia · Cadastro, agenda e organização de visitas</p></div></div><span>ROTEIRIZAÇÃO</span></header>
@@ -49,7 +49,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{t
 <div class="field"><label>Endereço <span class="req">*</span></label><input id="address" required placeholder="Rua, número, bairro, cidade/UF"></div>
 <div class="row row3"><div class="field"><label>Horário de funcionamento</label><input id="hours" placeholder="08:00 às 18:00"></div><div class="field"><label>Data agendada</label><input id="date" type="date"></div><div class="field"><label>Horário agendado</label><input id="appointmentTime" type="time"></div></div>
 <div class="field"><label>Observação</label><textarea id="notes"></textarea></div>
-<button class="primary" type="submit" id="formSubmit">Adicionar cliente</button><button type="button" id="cancelEdit" hidden>Cancelar</button>
+<div class="form-actions"><button class="primary" type="submit" id="formSubmit">Adicionar cliente</button><button type="button" id="cancelEdit" hidden>Cancelar</button></div>
 </form>
 <div class="note">Os cadastros ficam armazenados neste navegador. Não são enviados para um servidor.</div>
 </section>
