@@ -5,115 +5,119 @@
 <title>Sollus Tecnologia | Roteirizador de Clientes</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{--blue:#075b93;--blue2:#0878b9;--ink:#18354d;--muted:#6f8090;--line:#dfe7ed;--bg:#f3f7fa}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Inter,Arial,sans-serif}
-header{height:86px;background:linear-gradient(110deg,#075487,#0878b9);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 28px;box-shadow:0 3px 14px #1234}
-.brand{display:flex;align-items:center;gap:14px}.logo{width:112px;height:62px;object-fit:contain;background:#fff;border-radius:12px;padding:5px}
-header h1{font-size:20px;margin:0}header p{font-size:12px;margin:5px 0 0;opacity:.85}
-main{max-width:1380px;margin:26px auto;padding:0 20px}.intro{display:flex;justify-content:space-between;align-items:end;margin-bottom:18px}.intro h2{margin:0;font-size:25px}.intro p{color:var(--muted);margin:6px 0 0}
-.layout{display:grid;grid-template-columns:340px 1fr;gap:18px}.card{background:white;border:1px solid var(--line);border-radius:17px;padding:21px;box-shadow:0 7px 24px #18354d0c}
-h3{margin:0 0 7px;font-size:17px}.sub{color:var(--muted);font-size:12px;margin-bottom:18px;line-height:1.4}
-.field{margin:12px 0}.field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}.req{color:#d33}
-input,select,textarea{width:100%;border:1px solid #cbd7e0;border-radius:10px;padding:11px 12px;font:14px inherit;color:var(--ink);background:#fff}textarea{min-height:76px;resize:vertical}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-button,.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer;background:#edf3f7;color:var(--ink);text-decoration:none;display:inline-block}
-.primary{background:var(--blue2);color:#fff}.danger{background:#fff0f0;color:#a22}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-.note{background:#f1f7fb;border:1px solid #dfedf5;padding:11px;border-radius:10px;color:#536b7d;font-size:12px;line-height:1.45;margin:14px 0}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:15px 0}.stat{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px}.stat small{display:block;color:var(--muted);font-size:11px}.stat strong{display:block;font-size:18px;margin-top:5px}
-#map{height:470px;border-radius:13px;border:1px solid var(--line);margin-top:12px}
-.status{font-size:12px;color:#63788a;min-height:18px;margin:8px 0}.error{color:#ad3030}
-.clients-panel{padding:0;overflow:hidden}
-.clients-panel summary{list-style:none;cursor:pointer;padding:18px 21px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700;font-size:17px}
-.clients-panel summary::-webkit-details-marker{display:none}
-.clients-panel summary:after{content:'⌄';font-size:18px;color:#5f7383;transition:transform .2s}
-.clients-panel[open] summary:after{transform:rotate(180deg)}
-.clients-panel .clients-body{padding:0 21px 21px}
-.clients-panel .client-title-wrap{display:flex;align-items:center;gap:10px}
-.intercity-panel{margin:12px 0 14px;border:1px solid #d8e5ed;border-radius:12px;background:#f7fafc;overflow:hidden}.intercity-panel summary{cursor:pointer;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:800;color:#17415d;list-style:none}.intercity-panel summary::-webkit-details-marker{display:none}.intercity-panel[open] summary{border-bottom:1px solid #e1eaf0}.intercity-body{padding:12px 14px}.intercity-body p{font-size:12px;color:#536b7d;line-height:1.45;margin:0 0 10px}.intercity-help{font-size:11px;color:#65798a;background:#edf4f8;border-radius:8px;padding:9px 10px;line-height:1.45}.vdo-leg-note{display:block;margin-top:5px;font-size:11px;color:#64798a}.vdo-schedule-link{display:inline-block;margin-top:5px;font-size:11px;font-weight:700;color:#075b93;text-decoration:underline}.transit-leg-detail{margin-top:7px;padding:7px 9px;background:#f4f8fb;border-left:3px solid #1683b8;border-radius:6px;font-size:12px;line-height:1.35}.transit-leg-detail span{color:#536575}.transit-line-label{background:#fff;border:2px solid #147db5;border-radius:999px;padding:4px 8px;font:700 12px/1.1 Arial,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.2);color:#123;pointer-events:none}.transit-stop-label{font-weight:700}.route-marker{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 7px #18354d55}
-.route-marker span{transform:rotate(45deg);font-size:14px;font-weight:800;color:#fff;line-height:1}
-.route-marker.origin{background:#15803d}
-.route-marker.c1{background:#e53935}.route-marker.c2{background:#fb8c00}.route-marker.c3{background:#1e88e5}.route-marker.c4{background:#8e24aa}.route-marker.c5{background:#00897b}.route-marker.c6{background:#6d4c41}.route-marker.c7{background:#3949ab}.route-marker.c8{background:#c0ca33}.route-marker.c9{background:#d81b60}.route-marker.c10{background:#546e7a}
-.clients-table-wrap{width:100%;overflow-x:auto}table{min-width:860px}.actions{white-space:nowrap;display:flex;align-items:center;gap:6px}.edit-button{background:#edf6fc;color:#075b93;border:1px solid #d7eaf6}.small-action{padding:7px 10px;font-size:11px;min-height:32px}.inline-edit-input{width:100%;min-width:105px;min-height:36px;padding:7px 8px;border:1px solid #b8cbd8;border-radius:7px;background:#fff;color:#16364d;font:inherit;font-size:12px;box-sizing:border-box}.address-edit{min-width:210px}.time-edit{min-width:105px}.editing-row td{background:#f3f9fd;padding:8px 6px}.edit-extra td{background:#f8fbfd;padding:8px 12px}.edit-extra label{display:block;font-weight:700;font-size:11px;margin-bottom:5px;color:#40586a}.inline-edit-notes{width:100%;min-height:54px;padding:8px;border:1px solid #cbd9e2;border-radius:7px;resize:vertical;font:inherit;font-size:12px;box-sizing:border-box}table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}th{background:#f6f9fb;color:#607487;font-size:10px;text-transform:uppercase}
-.check{width:17px;height:17px}.stops{margin-top:14px}.stop{padding:12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.stop:last-child{border:0}.badge{display:inline-block;background:#eaf4fa;color:#075b93;padding:4px 8px;border-radius:20px;font-size:11px}
-@media(max-width:900px){.layout{grid-template-columns:1fr}.row{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}header{padding:10px 15px}.logo{width:86px;height:52px}header h1{font-size:16px}main{padding:0 12px}}
-
-:root{--blue:#075b93;--blue2:#0878b9;--cyan:#28b9d8;--ink:#112f49;--muted:#687f91;--line:#dce7ee;--bg:#edf4f8;--card:#fff;--shadow:0 12px 32px rgba(13,55,84,.075)}
+:root{--bg:#061426;--bg2:#091b30;--panel:#0d2239;--panel2:#112b46;--panel3:#0a1c30;--ink:#edf7ff;--muted:#9db4c8;--line:#234360;--cyan:#24bfe7;--blue:#087ac4;--blue2:#0769b5;--green:#19a982;--danger:#e35b68;--shadow:0 18px 42px rgba(0,0,0,.2)}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(circle at 8% 0%,#e4f1f8 0,transparent 32%),var(--bg);color:var(--ink);font:14px Inter,"Segoe UI",Arial,sans-serif}
-header{min-height:88px;background:linear-gradient(110deg,#063b66 0%,#075b93 60%,#0878b9 100%);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:14px clamp(16px,3vw,42px);box-shadow:0 5px 24px rgba(3,39,68,.18);border-bottom:3px solid #25b9da}
-.brand{display:flex;align-items:center;gap:12px;min-width:0}.brand-symbol{width:52px;height:52px;flex:0 0 auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.18))}
-.brand-copy{display:flex;flex-direction:column;line-height:1}.brand-word{font-size:25px;font-weight:850;letter-spacing:-1.2px;color:#fff}.brand-word span{color:#56dff2}.brand-caption{font-size:9px;letter-spacing:3px;color:#a9eaf5;font-weight:800;margin-top:5px}
-.brand-divider{height:42px;width:1px;background:rgba(255,255,255,.25);margin:0 8px}
-.product-name{display:flex;flex-direction:column;gap:4px}.product-name strong{font-size:15px;font-weight:750}.product-name span{font-size:11px;color:#d6e8f3}
-.header-status{display:flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.09);border-radius:999px;font-size:10px;letter-spacing:.8px;font-weight:800;color:#e5f6fc}
-.header-status i{width:7px;height:7px;border-radius:50%;background:#53e0bc;box-shadow:0 0 0 4px rgba(83,224,188,.14)}
-main{max-width:1480px;margin:25px auto;padding:0 24px}
-.intro{display:flex;justify-content:space-between;align-items:end;margin-bottom:18px}.intro h2{margin:0;font-size:25px;font-weight:800;letter-spacing:-.6px;color:#123a58}.intro p{color:var(--muted);margin:6px 0 0;font-size:13px}
-.layout{display:grid;grid-template-columns:minmax(290px,330px) minmax(0,1fr);gap:18px;align-items:stretch}
-.card{background:var(--card);border:1px solid #dce7ee;border-radius:17px;padding:22px;box-shadow:var(--shadow)}
-h3{margin:0 0 7px;font-size:17px;font-weight:800;letter-spacing:-.25px;color:#153c5a}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 76% -8%,rgba(0,137,205,.2),transparent 36%),linear-gradient(145deg,#061426,#081a2d 55%,#061426);color:var(--ink);font:14px Inter,"Segoe UI",Arial,sans-serif;min-height:100vh}
+header{height:92px;position:relative;overflow:hidden;background:linear-gradient(100deg,#031023 0%,#062645 55%,#064c7b 100%);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:10px clamp(16px,2.5vw,34px);box-shadow:0 8px 28px rgba(0,0,0,.28);border-bottom:1px solid #15537a;z-index:3}
+header:after{content:"";position:absolute;right:6%;top:-54px;width:43%;height:180px;border:1px solid rgba(35,175,229,.2);border-radius:50%;transform:rotate(-8deg);box-shadow:0 0 0 18px rgba(18,145,205,.045),0 0 0 38px rgba(18,145,205,.035);pointer-events:none}
+.brand{display:flex;align-items:center;gap:15px;min-width:0;position:relative;z-index:1}.brand-logo{width:230px;max-width:35vw;height:68px;flex:0 0 auto;filter:drop-shadow(0 3px 10px rgba(0,0,0,.24))}
+.brand-divider{height:43px;width:1px;background:rgba(180,222,244,.25)}
+.product-name{display:flex;flex-direction:column;gap:5px}.product-name strong{font-size:16px;font-weight:800;letter-spacing:.1px}.product-name span{font-size:11px;color:#b8d7e9}
+.header-status{display:flex;align-items:center;gap:9px;padding:9px 13px;border:1px solid rgba(108,204,237,.22);background:rgba(8,68,108,.35);border-radius:999px;font-size:10px;letter-spacing:.8px;font-weight:800;color:#d8f5ff;position:relative;z-index:1}
+.header-status i{width:7px;height:7px;border-radius:50%;background:#42e0bd;box-shadow:0 0 0 4px rgba(66,224,189,.13)}
+.app-shell{display:grid;grid-template-columns:218px minmax(0,1fr);min-height:calc(100vh - 92px)}
+.sidebar{background:linear-gradient(180deg,#06182b,#071a2e 72%,#061426);border-right:1px solid #183853;padding:25px 13px 18px;display:flex;flex-direction:column;gap:7px;position:sticky;top:0;height:calc(100vh - 92px);min-height:520px}
+.sidebar-heading{font-size:9px;letter-spacing:1.6px;font-weight:850;color:#6f94af;padding:0 13px 12px}
+.nav-link{display:flex;align-items:center;gap:13px;color:#d7e9f5;text-decoration:none;padding:13px 14px;border:1px solid transparent;border-radius:11px;font-size:13px;font-weight:650;transition:.15s}
+.nav-link span{font-size:19px;color:#8dc8e4;width:22px;text-align:center}
+.nav-link:hover{background:#102a43;border-color:#214662;color:#fff}
+.nav-link.active{background:linear-gradient(105deg,#087fca,#0562a7);color:#fff;border-color:#1598df;box-shadow:0 8px 20px rgba(0,119,194,.22)}
+.nav-link.active span{color:#fff}
+.sidebar-footer{margin-top:auto;border-top:1px solid #183853;padding:16px 11px 3px;color:#789bb5;font-size:11px;display:flex;align-items:center;gap:8px}
+.sidebar-dot{width:7px;height:7px;border-radius:50%;background:#21c69c}
+main{width:100%;max-width:none;margin:0;padding:26px clamp(16px,2.3vw,34px) 38px;min-width:0}
+.intro{display:flex;justify-content:space-between;align-items:end;margin-bottom:19px;gap:12px}.intro h2{margin:0;font-size:27px;font-weight:850;letter-spacing:-.7px;color:#f2f9ff}.intro p{color:#9db4c8;margin:6px 0 0;font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(290px,330px) minmax(0,1fr);gap:17px;align-items:stretch}
+.card{background:linear-gradient(145deg,rgba(16,42,67,.97),rgba(10,29,49,.98));border:1px solid #244764;border-radius:17px;padding:21px;box-shadow:var(--shadow);min-width:0}
+h3{margin:0 0 7px;font-size:17px;font-weight:800;letter-spacing:-.25px;color:#f0f8ff}
 .sub{color:var(--muted);font-size:12px;margin-bottom:18px;line-height:1.5}
-.field{margin:13px 0}.field label{display:block;font-size:12px;font-weight:750;margin-bottom:7px;color:#36536a}.req{color:#d33}
-input,select,textarea{width:100%;border:1px solid #cbd9e3;border-radius:10px;padding:11px 12px;font:14px Inter,"Segoe UI",Arial,sans-serif;color:var(--ink);background:#fbfdff;transition:border-color .18s,box-shadow .18s,background .18s}
-input:focus,select:focus,textarea:focus{outline:none;border-color:#1687bc;box-shadow:0 0 0 3px rgba(8,120,185,.12);background:#fff}
+.field{margin:13px 0}.field label{display:block;font-size:12px;font-weight:750;margin-bottom:7px;color:#c3d8e8}.req{color:#ff7885}
+input,select,textarea{width:100%;border:1px solid #365b78;border-radius:10px;padding:11px 12px;font:14px Inter,"Segoe UI",Arial,sans-serif;color:#edf7ff;background:#091d32;transition:border-color .18s,box-shadow .18s,background .18s;color-scheme:dark}
+input::placeholder,textarea::placeholder{color:#7f9bb1}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#14a6df;box-shadow:0 0 0 3px rgba(16,166,223,.14);background:#0d2741}
 textarea{min-height:82px;resize:vertical}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .departure-field{max-width:50%;margin-top:4px}
-button,.btn{border:1px solid transparent;border-radius:10px;padding:11px 15px;font-weight:750;font-size:12px;cursor:pointer;background:#edf3f7;color:#23445d;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:transform .15s,box-shadow .15s,background .15s}
-button:hover,.btn:hover{transform:translateY(-1px);box-shadow:0 5px 13px rgba(12,64,96,.1)}
+button,.btn{border:1px solid #315575;border-radius:10px;padding:11px 15px;font-weight:750;font-size:12px;cursor:pointer;background:#102a43;color:#dcecf7;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:transform .15s,box-shadow .15s,background .15s,border-color .15s}
+button:hover,.btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.22);border-color:#4d83a7}
 button:active,.btn:active{transform:translateY(0)}
-.primary{background:linear-gradient(110deg,#0878b9,#06649f);color:#fff;box-shadow:0 5px 12px rgba(8,120,185,.18)}
-.transit-action{background:linear-gradient(110deg,#0f8f86,#08776f);color:#fff;box-shadow:0 5px 12px rgba(15,143,134,.16)}
-.danger{background:#fff1f1;color:#a22;border-color:#f7dddd}
+.primary{background:linear-gradient(110deg,#078cdb,#075fb7);border-color:#159de9;color:#fff;box-shadow:0 6px 16px rgba(0,118,198,.2)}
+.danger{background:rgba(177,48,63,.15);color:#ff9da6;border-color:#793b4a}
 .toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}
-.route-actions{padding-bottom:14px;border-bottom:1px solid #e8eff4}
+.route-actions{padding-bottom:14px;border-bottom:1px solid #1e3a55}
 .route-actions button{min-height:42px}
-.note{background:#f3f8fb;border:1px solid #e1edf4;padding:11px;border-radius:10px;color:#536b7d;font-size:12px;line-height:1.45;margin:14px 0}
+.note{background:#0c2740;border:1px solid #1e4767;padding:11px;border-radius:10px;color:#a9c2d4;font-size:12px;line-height:1.45;margin:14px 0}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin:16px 0}
-.stat{background:linear-gradient(145deg,#f8fbfd,#f1f6fa);border:1px solid #e0e9ef;border-radius:12px;padding:13px 14px}
-.stat small{display:block;color:#718496;font-size:11px;font-weight:650}.stat strong{display:block;font-size:20px;margin-top:5px;font-weight:800;color:#123d5c}
-#map{height:490px;border-radius:14px;border:1px solid #d6e3ec;margin-top:13px;box-shadow:inset 0 1px 2px rgba(15,58,83,.04)}
-.status{font-size:12px;color:#63788a;min-height:18px;margin:8px 0}.error{color:#ad3030}
+.stat{background:linear-gradient(145deg,#132e4a,#0d2239);border:1px solid #294c6b;border-radius:12px;padding:13px 14px}
+.stat small{display:block;color:#96b1c7;font-size:11px;font-weight:650}.stat strong{display:block;font-size:20px;margin-top:5px;font-weight:850;color:#f3fbff}
+#map{height:490px;border-radius:14px;border:1px solid #2c5778;margin-top:13px;box-shadow:inset 0 1px 2px rgba(0,0,0,.25);overflow:hidden}
+.map-panel{background:linear-gradient(145deg,#0d233a,#091b2e)}
+.status{font-size:12px;color:#a9c2d4;min-height:18px;margin:8px 0}.error{color:#ff9ba4}
 .clients-panel{padding:0;overflow:hidden}
-.clients-panel summary{list-style:none;cursor:pointer;padding:19px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:800;font-size:16px;color:#153c5a}
-.clients-panel summary::-webkit-details-marker{display:none}.clients-panel summary:after{content:'⌄';font-size:18px;color:#5f7383;transition:transform .2s}.clients-panel[open] summary:after{transform:rotate(180deg)}
+.clients-panel summary{list-style:none;cursor:pointer;padding:19px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:800;font-size:16px;color:#f0f8ff}
+.clients-panel summary::-webkit-details-marker{display:none}.clients-panel summary:after{content:'⌄';font-size:18px;color:#8ba9bf;transition:transform .2s}.clients-panel[open] summary:after{transform:rotate(180deg)}
 .clients-panel .clients-body{padding:0 22px 22px}.clients-panel .client-title-wrap{display:flex;align-items:center;gap:10px}
-.transit-leg-detail{margin-top:7px;padding:8px 10px;background:#f3f8fb;border-left:3px solid #1683b8;border-radius:7px;font-size:12px;line-height:1.4}.transit-leg-detail span{color:#536575}.transit-note{display:block;margin-top:4px;font-size:11px;color:#64798a}
-.transit-line-label{background:#fff;border:2px solid #147db5;border-radius:999px;padding:4px 8px;font:700 12px/1.1 Arial,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.2);color:#123;pointer-events:none}
+.clients-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 15px;background:#0a1e32;border:1px solid #214560;border-radius:12px;margin-bottom:12px;flex-wrap:wrap}
+.clients-toolbar-copy{display:flex;flex-direction:column;gap:4px}.clients-toolbar-copy strong{font-size:13px;color:#eaf6ff}.clients-toolbar-copy span{font-size:11px;color:#91abc0}
+.clients-toolbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.import-button{background:linear-gradient(110deg,#087dca,#0863ae);border-color:#198ed0;color:#fff}
+.export-button{background:rgba(20,143,112,.16);border-color:#217b69;color:#8fe3c9}
+.secondary-export{background:#132c43;border-color:#3d5a73;color:#d8e9f5}
+.import-status{min-height:0;font-size:11px;color:#91abc0;margin:4px 2px 9px}.import-status:empty{display:none}.import-status.success{color:#70dcb5}.import-status.error{color:#ff929c}
+.transit-leg-detail{margin-top:7px;padding:8px 10px;background:#0c2740;border-left:3px solid #168fc7;border-radius:7px;font-size:12px;line-height:1.4}.transit-leg-detail span{color:#9fb9cc}.transit-note{display:block;margin-top:4px;font-size:11px;color:#8da8bd}
+.transit-line-label{background:#0b2036;border:2px solid #22b9e8;border-radius:999px;padding:4px 8px;font:700 12px/1.1 Arial,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3);color:#e8f7ff;pointer-events:none}
 .transit-stop-label{font-weight:700}
-.route-marker{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 3px 9px rgba(16,51,78,.28)}
+.route-marker{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 3px 9px rgba(0,0,0,.35)}
 .route-marker span{transform:rotate(45deg);font-size:14px;font-weight:800;color:#fff;line-height:1}
 .route-marker.origin{background:#15803d}.route-marker.c1{background:#e53935}.route-marker.c2{background:#fb8c00}.route-marker.c3{background:#1e88e5}.route-marker.c4{background:#8e24aa}.route-marker.c5{background:#00897b}.route-marker.c6{background:#6d4c41}.route-marker.c7{background:#3949ab}.route-marker.c8{background:#c0ca33}.route-marker.c9{background:#d81b60}.route-marker.c10{background:#546e7a}
-.clients-table-wrap{width:100%;overflow-x:auto}table{min-width:860px}.actions{white-space:nowrap;display:flex;align-items:center;gap:6px}.edit-button{background:#edf6fc;color:#075b93;border:1px solid #d7eaf6}
-.small-action{padding:7px 10px;font-size:11px;min-height:32px}.inline-edit-input{width:100%;min-width:105px;min-height:36px;padding:7px 8px;border:1px solid #b8cbd8;border-radius:7px;background:#fff;color:#16364d;font:inherit;font-size:12px;box-sizing:border-box}
-.address-edit{min-width:210px}.time-edit{min-width:105px}.editing-row td{background:#f3f9fd;padding:8px 6px}.edit-extra td{background:#f8fbfd;padding:8px 12px}.edit-extra label{display:block;font-weight:700;font-size:11px;margin-bottom:5px;color:#40586a}
-.inline-edit-notes{width:100%;min-height:54px;padding:8px;border:1px solid #cbd9e2;border-radius:7px;resize:vertical;font:inherit;font-size:12px;box-sizing:border-box}
-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}th{background:#f5f9fb;color:#61788b;font-size:10px;text-transform:uppercase;letter-spacing:.4px}
-.check{width:17px;height:17px;accent-color:#0878b9}.stops{margin-top:14px}.stop{padding:13px 4px;border-bottom:1px solid #e6eef3;display:flex;justify-content:space-between;gap:12px}.stop:last-child{border:0}
-.badge{display:inline-block;background:#eaf4fa;color:#075b93;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:750}
-@media(max-width:1050px){.layout{grid-template-columns:minmax(250px,310px) minmax(0,1fr)}.row{grid-template-columns:1fr}.departure-field{max-width:100%}}
-@media(max-width:760px){header{align-items:flex-start;gap:12px;padding:12px 15px}.brand{gap:9px;flex-wrap:wrap}.brand-symbol{width:44px;height:44px}.brand-divider{height:34px;margin:0 2px}.brand-word{font-size:21px}.product-name{display:none}.header-status{font-size:9px;padding:7px 9px}main{padding:0 12px;margin:18px auto}.layout{grid-template-columns:1fr}.row{grid-template-columns:1fr}.departure-field{max-width:100%}.stats{grid-template-columns:1fr 1fr}.route-actions button{flex:1 1 45%}#map{height:380px}.card{padding:18px}.clients-panel{padding:0}}
-@media(max-width:430px){.header-status{display:none}.stats{grid-template-columns:1fr}.intro{align-items:flex-start;gap:10px;flex-direction:column}}
+.clients-table-wrap{width:100%;overflow-x:auto}table{min-width:860px}.actions{white-space:nowrap;display:flex;align-items:center;gap:6px}.edit-button{background:#102e49;color:#7ac7f0;border:1px solid #2d5d7f}
+.small-action{padding:7px 10px;font-size:11px;min-height:32px}.inline-edit-input{width:100%;min-width:105px;min-height:36px;padding:7px 8px;border:1px solid #365b78;border-radius:7px;background:#081c30;color:#eef8ff;font:inherit;font-size:12px;box-sizing:border-box}
+.address-edit{min-width:210px}.time-edit{min-width:105px}.editing-row td{background:#0d2944;padding:8px 6px}.edit-extra td{background:#0b2137;padding:8px 12px}.edit-extra label{display:block;font-weight:700;font-size:11px;margin-bottom:5px;color:#bdd5e6}
+.inline-edit-notes{width:100%;min-height:54px;padding:8px;border:1px solid #365b78;border-radius:7px;resize:vertical;font:inherit;font-size:12px;box-sizing:border-box;background:#081c30;color:#eef8ff}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px;color:#dbeaf4}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #1d3a54;vertical-align:middle}
+th{background:#0a1d31;color:#8eaec5;font-size:10px;text-transform:uppercase;letter-spacing:.5px}
+tbody tr:hover td{background:rgba(28,95,138,.15)}
+.check{width:17px;height:17px;accent-color:#0a95d9}.stops{margin-top:14px}.stop{padding:13px 4px;border-bottom:1px solid #1d3a54;display:flex;justify-content:space-between;gap:12px}.stop:last-child{border:0}
+.badge{display:inline-block;background:#0c3453;color:#8edcff;padding:4px 9px;border:1px solid #1c587e;border-radius:20px;font-size:11px;font-weight:750}
+@media(max-width:1080px){.app-shell{grid-template-columns:170px minmax(0,1fr)}.layout{grid-template-columns:minmax(260px,300px) minmax(0,1fr)}.row{grid-template-columns:1fr}.departure-field{max-width:100%}.brand-logo{width:190px}}
+@media(max-width:800px){header{height:auto;min-height:80px;padding:10px 14px}.brand{gap:9px}.brand-logo{width:150px;height:58px}.brand-divider{height:34px}.product-name strong{font-size:13px}.product-name span{display:none}.header-status{font-size:9px;padding:7px 9px}.app-shell{grid-template-columns:1fr}.sidebar{position:relative;top:auto;height:auto;min-height:0;flex-direction:row;align-items:center;gap:5px;padding:8px 10px;overflow-x:auto;border-right:0;border-bottom:1px solid #183853}.sidebar-heading,.sidebar-footer{display:none}.nav-link{white-space:nowrap;padding:9px 11px;font-size:11px}.nav-link span{font-size:15px;width:auto}main{padding:18px 12px 28px}.layout{grid-template-columns:1fr}.row{grid-template-columns:1fr}.departure-field{max-width:100%}.stats{grid-template-columns:1fr 1fr}.route-actions button{flex:1 1 45%}#map{height:380px}.card{padding:17px}.clients-panel{padding:0}.clients-panel .clients-body{padding:0 14px 16px}}
+@media(max-width:520px){.header-status{display:none}.brand-logo{width:130px}.brand-divider{margin:0 2px}.stats{grid-template-columns:1fr}.intro{align-items:flex-start;gap:10px;flex-direction:column}.clients-toolbar-actions{width:100%}.clients-toolbar-actions button{flex:1 1 100%}}
 </style><meta name="solius-build" content="2026-12-03-sollus-professional-v1"></head>
 <body>
 <header>
  <div class="brand">
-  <svg class="brand-symbol" viewBox="0 0 56 56" role="img" aria-label="Símbolo Sollus">
-   <defs><linearGradient id="brandGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4be0f2"/><stop offset="1" stop-color="#11a8d1"/></linearGradient></defs>
-   <rect x="1" y="1" width="54" height="54" rx="15" fill="#073d68"/>
-   <path d="M39 14c-4-4-12-5-18-2-7 3-10 11-5 16 3 3 8 4 13 5 5 1 9 3 8 7-1 6-9 8-16 5-3-1-6-3-8-5" fill="none" stroke="url(#brandGradient)" stroke-width="5.5" stroke-linecap="round"/>
-   <path d="M39 10l5 1-1 5" fill="none" stroke="#9df3fa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-   <circle cx="43" cy="9" r="3" fill="#9df3fa"/>
+  <svg class="brand-logo" viewBox="0 0 330 82" role="img" aria-label="Sollus Tecnologia">
+   <defs>
+    <linearGradient id="sollusBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#19c8ec"/><stop offset=".55" stop-color="#0784d2"/><stop offset="1" stop-color="#063e83"/></linearGradient>
+    <linearGradient id="sollusSilver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9ccce7"/></linearGradient>
+   </defs>
+   <path d="M15 22C34 3 70 0 92 15c9 6 11 14 7 21-4-9-13-15-25-16-17-2-33 8-39 22-5 12 2 21 16 27 12 5 26 7 36 15-22 4-48-2-62-17C9 51 2 37 15 22Z" fill="url(#sollusBlue)"/>
+   <path d="M13 49c12 10 27 15 45 14 13-1 25-7 34-17-1 17-13 29-31 33-20 4-43-4-53-18Z" fill="url(#sollusSilver)"/>
+   <path d="M34 13c17-8 40-8 55 1-16-1-30 6-37 17-8 12-5 24 8 32-20-4-34-17-34-31 0-7 3-14 8-19Z" fill="#0a5aa0"/>
+   <path d="M103 15h3v53h-3z" fill="#27c5e8"/>
+   <text x="120" y="49" fill="#fff" font-size="43" font-family="Arial, sans-serif" font-style="italic" font-weight="800" letter-spacing="-2">Sollus</text>
+   <path d="M252 11l9-5 8 6-9 5Z" fill="#24c5e8"/>
+   <text x="124" y="70" fill="#9edff0" font-size="10" font-family="Arial, sans-serif" font-weight="700" letter-spacing="4">TECNOLOGIA</text>
   </svg>
-  <div class="brand-copy"><div class="brand-word">Sollus<span>.</span></div><div class="brand-caption">TECNOLOGIA</div></div>
   <div class="brand-divider"></div>
-  <div class="product-name"><strong>Roteirizador de Clientes</strong><span>Cadastro, agenda e organização de visitas</span></div>
+  <div class="product-name"><strong>Roteirizador de Clientes</strong><span>Planejamento inteligente de visitas</span></div>
  </div>
  <span class="header-status"><i></i> PLANEJAMENTO DE VISITAS</span>
 </header>
+<div class="app-shell">
+<aside class="sidebar" aria-label="Navegação principal">
+ <div class="sidebar-heading">MENU PRINCIPAL</div>
+ <a class="nav-link active" href="#planning"><span>⌖</span> Planejamento</a>
+ <a class="nav-link" href="#clientsPanel"><span>♙</span> Clientes</a>
+ <a class="nav-link" href="#clientsPanel"><span>▣</span> Visitas</a>
+ <a class="nav-link" href="#mapPanel"><span>⌁</span> Mapa de rotas</a>
+ <div class="sidebar-footer"><span class="sidebar-dot"></span> Sollus Tecnologia</div>
+</aside>
 <main>
-<div class="intro"><div><h2>Roteirizador</h2><p>Cadastre clientes, selecione visitas e compare os trajetos.</p></div><span class="badge">Sistema de visitas</span></div>
-<div class="layout">
+<div class="intro"><div><div><h2>Roteirizador</h2><p>Cadastre clientes, selecione visitas e compare os trajetos.</p></div><span class="badge">Sistema de visitas</span></div>
+<div class="layout" id="planning">
 <section class="card">
 <h3>Cadastro de cliente</h3><div class="sub">Nome e endereço são obrigatórios.</div>
 <form id="form">
@@ -134,17 +138,29 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{t
 </div>
 <div id="manualWrap" class="field" hidden><label>Endereço de origem</label><input id="manualOrigin" placeholder="Rua, número, bairro, cidade/UF"></div>
 <div class="field departure-field"><label>Hora de saída</label><input type="time" id="departure" value="08:00"></div>
-<div class="toolbar route-actions"><button class="primary" id="routeCarBtn">🚗 Traçar rota de carro</button><button class="transit-action" id="routeTransitBtn">🚌 Traçar transporte público</button><button id="selectAll">Selecionar todos</button><button id="clearSel">Limpar seleção</button></div>
+<div class="toolbar route-actions"><button class="primary" id="routeCarBtn">🚗 Traçar rota de carro</button><button id="selectAll">Selecionar todos</button><button id="clearSel">Limpar seleção</button></div>
 <div class="stats"><div class="stat"><small>Clientes selecionados</small><strong id="count">0</strong></div><div class="stat"><small>Distância total</small><strong id="distance">—</strong></div><div class="stat"><small>Tempo estimado</small><strong id="duration">—</strong></div></div>
 <div class="status" id="status">Cadastre clientes para começar.</div>
 <div id="routeDetails" class="stops"></div>
 </section></div>
-<details class="card clients-panel" style="margin-top:18px" open>
+<details class="card clients-panel" id="clientsPanel" style="margin-top:18px" open>
 <summary><span class="client-title-wrap">Clientes cadastrados <span class="badge" id="clientBadge">0 cliente(s)</span></span></summary>
-<div class="clients-body"><div id="clients"><p class="sub">Nenhum cliente cadastrado.</p></div></div>
+<div class="clients-body">
+ <div class="clients-toolbar">
+  <div class="clients-toolbar-copy"><strong>Gerenciar clientes</strong><span>Importe uma planilha ou exporte sua base atual.</span></div>
+  <div class="clients-toolbar-actions">
+   <input type="file" id="importClientsFile" accept=".csv,.json,text/csv,application/json" hidden>
+   <button type="button" class="import-button" id="importClientsBtn">↑ Importar clientes</button>
+   <button type="button" class="export-button" id="exportCsvBtn">↓ Exportar CSV</button>
+   <button type="button" class="export-button secondary-export" id="exportJsonBtn">Exportar JSON</button>
+  </div>
+ </div>
+ <div id="importStatus" class="import-status" aria-live="polite"></div>
+ <div id="clients"><p class="sub">Nenhum cliente cadastrado.</p></div></div>
 </details>
-<section class="card" style="margin-top:18px"><h3>Mapa com trajeto real</h3><div class="sub">Visualize o percurso calculado, a origem e a sequência de visitas. Linhas e horários de transporte público aparecem quando a fonte consultada disponibiliza esses dados.</div><div id="map"></div></section>
+<section class="card map-panel" id="mapPanel" style="margin-top:18px"><h3>Mapa com trajeto real</h3><div class="sub">Visualize o percurso calculado, a origem e a sequência de visitas. Linhas e horários de transporte público aparecem quando a fonte consultada disponibiliza esses dados.</div><div id="map"></div></section>
 </main>
+</div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const $=id=>document.getElementById(id), KEY='solius_clients_v4';
@@ -196,6 +212,94 @@ function render(){
  $('manualWrap').hidden=sel.value!=='manual';
  $('count').textContent=clients.filter(c=>c.selected).length;
 }
+
+function downloadClientFile(content,filename,mime){
+ const blob=new Blob(['\\ufeff',content],{type:mime});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function csvEscape(value){
+ const s=String(value??'');
+ return '"'+s.replace(/"/g,'""')+'"';
+}
+window.exportClientsCsv=()=>{
+ const headers=['Nome','Endereço','Horário de funcionamento','Data agendada','Horário agendado','Observação'];
+ const keys=['name','address','hours','date','appointmentTime','notes'];
+ const lines=[headers.map(csvEscape).join(';'),...clients.map(c=>keys.map(k=>csvEscape(c[k]||'')).join(';'))];
+ downloadClientFile(lines.join('\\r\\n'),'Sollus_clientes_'+new Date().toISOString().slice(0,10)+'.csv','text/csv;charset=utf-8');
+ $('importStatus').textContent='Arquivo CSV exportado. Você pode abrir e editar no Excel.';
+ $('importStatus').className='import-status success';
+};
+window.exportClientsJson=()=>{
+ const payload={format:'Sollus - Cadastro de clientes',version:1,exportedAt:new Date().toISOString(),clients:clients.map(({id,name,address,hours,date,appointmentTime,notes})=>({id,name,address,hours,date,appointmentTime,notes}))};
+ downloadClientFile(JSON.stringify(payload,null,2),'Sollus_clientes_'+new Date().toISOString().slice(0,10)+'.json','application/json;charset=utf-8');
+ $('importStatus').textContent='Cópia JSON exportada com os dados dos clientes.';
+ $('importStatus').className='import-status success';
+};
+function detectCsvDelimiter(line){
+ const choices=[';',',','\\t'];let best=';',bestCount=-1;
+ for(const d of choices){let quoted=false,count=0;for(let i=0;i<line.length;i++){if(line[i]==='"'){if(quoted&&line[i+1]==='"'){i++;continue;}quoted=!quoted;}else if(line[i]===d&&!quoted)count++;}if(count>bestCount){best=d;bestCount=count;}}
+ return best;
+}
+function parseCsvRows(text,delimiter){
+ const rows=[];let row=[],field='',quoted=false;
+ for(let i=0;i<text.length;i++){
+  const ch=text[i];
+  if(ch==='"'){if(quoted&&text[i+1]==='"'){field+='"';i++;}else quoted=!quoted;}
+  else if(ch===delimiter&&!quoted){row.push(field);field='';}
+  else if((ch==='\\n'||ch==='\\r')&&!quoted){if(ch==='\\r'&&text[i+1]==='\\n')i++;row.push(field);if(row.some(v=>String(v).trim()!==''))rows.push(row);row=[];field='';}
+  else field+=ch;
+ }
+ row.push(field);if(row.some(v=>String(v).trim()!==''))rows.push(row);
+ return rows;
+}
+function normalizeColumn(s){return String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+function importClientRecords(records){
+ if(!Array.isArray(records))throw Error('O arquivo não contém uma lista de clientes válida.');
+ const normalize=s=>String(s||'').trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
+ const existing=new Set(clients.map(c=>normalize(c.name)+'|'+normalize(c.address)));
+ let added=0,duplicates=0,invalid=0;
+ records.forEach((raw,i)=>{
+  const name=String(raw.name??raw.nome??raw.cliente??'').trim();
+  const address=String(raw.address??raw.endereco??raw['endereço']??'').trim();
+  if(!name||!address){invalid++;return;}
+  const key=normalize(name)+'|'+normalize(address);
+  if(existing.has(key)){duplicates++;return;}
+  existing.add(key);
+  clients.push({id:Date.now()+i+Math.floor(Math.random()*1000),name,address,hours:String(raw.hours??raw.horarioFuncionamento??raw.funcionamento??raw['horário de funcionamento']??''),date:String(raw.date??raw.dataAgendada??raw['data agendada']??''),appointmentTime:String(raw.appointmentTime??raw.horarioAgendado??raw['horário agendado']??''),notes:String(raw.notes??raw.observacao??raw['observação']??''),selected:false});
+  added++;
+ });
+ if(added){try{localStorage.setItem(KEY,JSON.stringify(clients));render();}catch(e){throw Error('Não foi possível salvar todos os clientes neste navegador. Exporte uma cópia e libere espaço.');}}
+ $('importStatus').textContent=added+' cliente(s) importado(s). '+duplicates+' duplicado(s) ignorado(s). '+invalid+' linha(s) sem nome/endereço ignorada(s).';
+ $('importStatus').className='import-status '+(added?'success':'');
+}
+window.importClientsFile=async file=>{
+ if(!file)return;
+ try{
+  const text=await file.text(),lower=file.name.toLowerCase();
+  if(lower.endsWith('.json')||text.trim().startsWith('{')||text.trim().startsWith('[')){
+   const parsed=JSON.parse(text),records=Array.isArray(parsed)?parsed:parsed.clients;
+   importClientRecords(records);
+  }else{
+   const clean=text.replace(/^\\uFEFF/,'').trim();
+   const rows=parseCsvRows(clean,detectCsvDelimiter(clean.split(/\\r?\\n/,1)[0]||''));
+   if(!rows.length)throw Error('O CSV está vazio.');
+   const head=rows[0].map(normalizeColumn);
+   const hasHeader=head.some(v=>['nome','cliente','name'].includes(v))&&head.some(v=>['endereco','address'].includes(v));
+   const columns=hasHeader?head:null,data=hasHeader?rows.slice(1):rows;
+   const index=(aliases,fallback)=>columns?columns.findIndex(v=>aliases.includes(v)):fallback;
+   const ix={name:index(['nome','cliente','name'],0),address:index(['endereco','address'],1),hours:index(['horario de funcionamento','funcionamento','hours'],2),date:index(['data agendada','data','date'],3),appointmentTime:index(['horario agendado','hora agendada','appointment time','time'],4),notes:index(['observacao','observacoes','notes'],5)};
+   const records=data.map(row=>({name:row[ix.name]||'',address:row[ix.address]||'',hours:ix.hours>=0?row[ix.hours]||'':'',date:ix.date>=0?row[ix.date]||'':'',appointmentTime:ix.appointmentTime>=0?row[ix.appointmentTime]||'':'',notes:ix.notes>=0?row[ix.notes]||'':''}));
+   importClientRecords(records);
+  }
+ }catch(e){$('importStatus').textContent='Não foi possível importar: '+(e.message||'arquivo inválido');$('importStatus').className='import-status error';}
+};
+$('importClientsBtn').onclick=()=>$('importClientsFile').click();
+$('importClientsFile').onchange=e=>{const file=e.target.files?.[0];window.importClientsFile(file);e.target.value='';};
+$('exportCsvBtn').onclick=window.exportClientsCsv;
+$('exportJsonBtn').onclick=window.exportClientsJson;
+
 window.editClient=id=>{editingClientId=id;render();};
 window.cancelInlineEdit=()=>{editingClientId=null;render();};
 window.saveInlineEdit=id=>{
@@ -609,7 +713,6 @@ async function runRoute(mode){
  }
 }
 $('routeCarBtn').onclick=()=>runRoute('car');
-$('routeTransitBtn').onclick=()=>runRoute('transit');
 $('routeDate').value=new Date().toISOString().slice(0,10);
 initMap();render();
 </script></body></html>
