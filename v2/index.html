@@ -101,9 +101,9 @@ window.inlineEdit=id=>{
  tr.innerHTML='<td><input class="check" type="checkbox" '+(c.selected?'checked':'')+' onchange="toggle('+id+',this.checked)"></td>'+
  '<td><input class="inline-input" id="ie-name-'+id+'" value="'+esc(c.name)+'"></td>'+
  '<td><input class="inline-input" id="ie-address-'+id+'" value="'+esc(c.address)+'"></td>'+
- '<td><input class="inline-input" id="ie-hours-'+id+'" value="'+esc(c.hours||'')+'" placeholder="08:00 às 18:00"></td>'+
+ '<td><input class="inline-input" id="ie-hours-'+id+'" value="'+esc(c.hours||'')+'" placeholder="08:00 às 18:00" list="hours-options"><datalist id="hours-options"><option value="06:00 às 12:00"><option value="07:00 às 17:00"><option value="08:00 às 18:00"><option value="09:00 às 18:00"><option value="10:00 às 19:00"><option value="12:00 às 20:00"><option value="24 horas"></datalist></td>'+
  '<td><input class="inline-input" id="ie-date-'+id+'" type="date" value="'+esc(c.date||'')+'"></td>'+
- '<td><input class="inline-input" id="ie-time-'+id+'" type="time" value="'+esc(c.appointmentTime||'')+'"></td>'+
+ '<td><input class="inline-input time-picker" id="ie-time-'+id+'" type="time" value="'+esc(c.appointmentTime||'')" step="300" title="Digite ou selecione um horário"></td>'+
  '<td><div class="inline-actions"><button class="inline-save" onclick="inlineSave('+id+')">Salvar</button><button class="inline-cancel" onclick="inlineCancel()">Cancelar</button></div></td>';
  $('ie-name-'+id).focus();
 };
