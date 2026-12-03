@@ -158,15 +158,24 @@ async function geo(q){
  throw Error('Não consegui localizar este endereço: '+original+'. Tente "Rua, número, bairro, cidade - UF".'+(last?.message?' ('+last.message+')':''));
 }
 async function carRoute(coords){
- const coord=coords.map(p=>p.lon+','+p.lat).join(';');
- const urls=[
- 'https://router.project-osrm.org/route/v1/driving/'+coord+'?overview=full&geometries=geojson&steps=true',
- 'https://routing.openstreetmap.de/routed-car/route/v1/driving/'+coord+'?overview=full&geometries=geojson&steps=true'
- ];
- let last;
- for(const u of urls){try{const r=await fetch(u);if(!r.ok)throw Error('Roteador de carro HTTP '+r.status);const j=await r.json();if(j.code!=='Ok'||!j.routes?.[0])throw Error(j.message||'Rota não encontrada');return j.routes[0];}catch(e){last=e;}}
- throw last||Error('Serviços de carro indisponíveis');
-}
+  const coord=coords.map(p=>p.lon+','+p.lat).join(';');
+  const urls=[
+   'https://router.project-osrm.org/trip/v1/driving/'+coord+'?source=first&roundtrip=false&overview=full&geometries=geojson&steps=true',
+   'https://routing.openstreetmap.de/routed-car/trip/v1/driving/'+coord+'?source=first&roundtrip=false&overview=full&geometries=geojson&steps=true'
+  ];
+  let last;
+  for(const u of urls){
+   try{
+    const r=await fetch(u); if(!r.ok)throw Error('Roteador de carro HTTP '+r.status);
+    const j=await r.json();
+    if(j.code!=='Ok'||!j.trips?.[0])throw Error(j.message||'Rota não encontrada');
+    const trip=j.trips[0];
+    const order=(j.waypoints||[]).map((w,inputIndex)=>({inputIndex,order:w.waypoint_index})).sort((a,b)=>a.order-b.order);
+    return {...trip,orderedPoints:order.map(x=>coords[x.inputIndex]),orderedNames:order.map(x=>x.inputIndex),orderedLegs:trip.legs||[]};
+   }catch(e){last=e;}
+  }
+  throw last||Error('Serviços de carro indisponíveis');
+ }
 async function transitRoute(from,to){
  // MOTIS v6 plan: omit language entirely, dates/times encoded in query.
  const d=$('routeDate').value||new Date().toISOString().slice(0,10), t=$('departure').value||'08:00';
@@ -204,8 +213,15 @@ async function runRoute(){
     $('status').textContent='Calculando trajeto pelas ruas...';
     const route=await carRoute(pts);totalM=route.distance;totalS=route.duration;
     drawLine(route.geometry,'#0878c1');
-    pts.slice(1).forEach((p,i)=>{L.marker([p.lat,p.lon]).bindPopup((i+1)+'. '+esc(targets[i].name)).addTo(layer);bounds.push([p.lat,p.lon]);});
-    $('routeDetails').innerHTML=targets.map((c,i)=>'<div class="stop"><div><b>'+(i+1)+'. '+esc(c.name)+'</b><div class="sub">'+esc(c.address)+'</div></div><span>'+fmt(route.duration/targets.length)+'</span></div>').join('');
+    const order=route.orderedNames||pts.map((_,i)=>i);
+    const orderedTargets=order.slice(1).map(idx=>targets[idx-1]).filter(Boolean);
+    const orderedPoints=route.orderedPoints||pts;
+    orderedPoints.slice(1).forEach((p,i)=>{const c=orderedTargets[i];L.marker([p.lat,p.lon]).bindPopup((i+1)+'. '+esc(c?.name||'Destino')).addTo(layer);bounds.push([p.lat,p.lon]);});
+    const legs=route.orderedLegs||route.legs||[];
+    $('routeDetails').innerHTML=orderedTargets.map((c,i)=>{
+      const leg=legs[i], sec=Number(leg?.duration)||0, meters=Number(leg?.distance)||0;
+      return '<div class="stop"><div><b>'+(i+1)+'. '+esc(c.name)+'</b><div class="sub">'+esc(c.address)+'</div></div><span>'+fmt(sec)+(meters?' · '+(meters/1000).toFixed(1).replace('.',',')+' km':'')+'</span></div>';
+    }).join('');
   }else{
     let prev=pts[0],routeHtml='';
     for(let i=0;i<targets.length;i++){
