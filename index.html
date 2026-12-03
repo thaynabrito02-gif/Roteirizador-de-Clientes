@@ -84,7 +84,42 @@ tbody tr:hover td{background:rgba(28,95,138,.15)}
 @media(max-width:1080px){.app-shell{grid-template-columns:170px minmax(0,1fr)}.layout{grid-template-columns:minmax(260px,300px) minmax(0,1fr)}.row{grid-template-columns:1fr}.departure-field{max-width:100%}.brand-logo{width:190px}}
 @media(max-width:800px){header{height:auto;min-height:80px;padding:10px 14px}.brand{gap:9px}.brand-logo{width:150px;height:58px}.brand-divider{height:34px}.product-name strong{font-size:13px}.product-name span{display:none}.header-status{font-size:9px;padding:7px 9px}.app-shell{grid-template-columns:1fr}.sidebar{position:relative;top:auto;height:auto;min-height:0;flex-direction:row;align-items:center;gap:5px;padding:8px 10px;overflow-x:auto;border-right:0;border-bottom:1px solid #183853}.sidebar-heading,.sidebar-footer{display:none}.nav-link{white-space:nowrap;padding:9px 11px;font-size:11px}.nav-link span{font-size:15px;width:auto}main{padding:18px 12px 28px}.layout{grid-template-columns:1fr}.row{grid-template-columns:1fr}.departure-field{max-width:100%}.stats{grid-template-columns:1fr 1fr}.route-actions button{flex:1 1 45%}#map{height:380px}.card{padding:17px}.clients-panel{padding:0}.clients-panel .clients-body{padding:0 14px 16px}}
 @media(max-width:520px){.header-status{display:none}.brand-logo{width:130px}.brand-divider{margin:0 2px}.stats{grid-template-columns:1fr}.intro{align-items:flex-start;gap:10px;flex-direction:column}.clients-toolbar-actions{width:100%}.clients-toolbar-actions button{flex:1 1 100%}}
-</style><meta name="solius-build" content="2026-12-03-sollus-professional-v1"></head>
+
+/* Navegação estilo banco digital */
+.sidebar-toggle{width:38px;height:38px;padding:0;border-radius:11px;background:#0b2742;border:1px solid #28506d;color:#9edff0;font-size:20px;box-shadow:none;margin:0 0 16px 4px;align-self:flex-start}
+.sidebar-toggle:hover{background:#0d3555;border-color:#168fc7;color:#fff;transform:none}
+.app-shell.sidebar-collapsed{grid-template-columns:76px minmax(0,1fr)}
+.sidebar-collapsed .sidebar{padding-left:10px;padding-right:10px;align-items:center}
+.sidebar-collapsed .sidebar-heading,.sidebar-collapsed .nav-link .nav-label,.sidebar-collapsed .sidebar-footer{display:none}
+.sidebar-collapsed .sidebar-toggle{align-self:center;margin-left:0}
+.sidebar-collapsed .nav-link{width:50px;height:50px;padding:0;justify-content:center;gap:0}
+.sidebar-collapsed .nav-link span{width:auto;font-size:20px}
+.sidebar-collapsed .nav-link::after{content:attr(data-tooltip);position:absolute;left:64px;white-space:nowrap;background:#0b2239;color:#edf7ff;border:1px solid #28506d;border-radius:8px;padding:7px 9px;font-size:11px;opacity:0;pointer-events:none;transform:translateX(-4px);transition:.15s;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.sidebar-collapsed .nav-link:hover::after{opacity:1;transform:translateX(0)}
+.nav-link{position:relative}
+.app-view{display:none}
+.app-view.active-view{display:block}
+.view-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.view-toolbar h3{margin:0}
+.view-toolbar .sub{margin:4px 0 0}
+.visits-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.visit-stat{background:linear-gradient(145deg,#132e4a,#0d2239);border:1px solid #294c6b;border-radius:14px;padding:15px}
+.visit-stat small{display:block;color:#96b1c7;font-size:11px;font-weight:650}
+.visit-stat strong{display:block;font-size:22px;margin-top:5px;color:#f3fbff}
+.visit-filter{max-width:220px}
+.empty-state{padding:30px 20px;text-align:center;color:#91abc0;border:1px dashed #2a4d68;border-radius:13px;background:#0a1e32}
+@media(max-width:800px){
+ .sidebar-toggle{margin:0 0 0 4px}
+ .app-shell.sidebar-collapsed{grid-template-columns:1fr}
+ .sidebar-collapsed .sidebar{align-items:stretch}
+ .sidebar-collapsed .sidebar-heading,.sidebar-collapsed .sidebar-footer{display:none}
+ .sidebar-collapsed .nav-link .nav-label{display:inline}
+ .sidebar-collapsed .nav-link{width:auto;height:auto;padding:9px 11px;justify-content:flex-start;gap:13px}
+ .sidebar-collapsed .nav-link span{width:auto;font-size:15px}
+ .sidebar-collapsed .nav-link::after{display:none}
+ .visits-summary{grid-template-columns:1fr}
+}
+</style><meta name="solius-build" content="2026-12-03-sollus-professional-v2"></head>
 <body>
 <header>
  <div class="brand">
@@ -108,16 +143,17 @@ tbody tr:hover td{background:rgba(28,95,138,.15)}
 </header>
 <div class="app-shell">
 <aside class="sidebar" aria-label="Navegação principal">
+ <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Recolher menu" title="Recolher menu">☰</button>
  <div class="sidebar-heading">MENU PRINCIPAL</div>
- <a class="nav-link active" href="#planning"><span>⌖</span> Planejamento</a>
- <a class="nav-link" href="#clientsPanel"><span>♙</span> Clientes</a>
- <a class="nav-link" href="#clientsPanel"><span>▣</span> Visitas</a>
- <a class="nav-link" href="#mapPanel"><span>⌁</span> Mapa de rotas</a>
+ <a class="nav-link active" href="#planejamento" data-view="planning" data-tooltip="Planejamento"><span>⌖</span><span class="nav-label">Planejamento</span></a>
+ <a class="nav-link" href="#clientes" data-view="clients" data-tooltip="Clientes"><span>♙</span><span class="nav-label">Clientes</span></a>
+ <a class="nav-link" href="#visitas" data-view="visits" data-tooltip="Visitas"><span>▣</span><span class="nav-label">Visitas</span></a>
+ <a class="nav-link" href="#mapa" data-view="map" data-tooltip="Mapa de rotas"><span>⌁</span><span class="nav-label">Mapa de rotas</span></a>
  <div class="sidebar-footer"><span class="sidebar-dot"></span> Sollus Tecnologia</div>
 </aside>
 <main>
-<div class="intro"><div><h2>Roteirizador</h2><p>Cadastre clientes, selecione visitas e compare os trajetos.</p></div><span class="badge">Sistema de visitas</span></div>
-<div class="layout" id="planning">
+<div class="intro"><div><h2 id="pageTitle">Planejamento</h2><p id="pageSubtitle">Cadastre clientes, selecione visitas e calcule o melhor trajeto.</p></div><span class="badge">Sollus Tecnologia</span></div>
+<section class="app-view active-view" id="planningView"><div class="layout" id="planning">
 <section class="card">
 <h3>Cadastro de cliente</h3><div class="sub">Nome e endereço são obrigatórios.</div>
 <form id="form">
@@ -142,8 +178,10 @@ tbody tr:hover td{background:rgba(28,95,138,.15)}
 <div class="stats"><div class="stat"><small>Clientes selecionados</small><strong id="count">0</strong></div><div class="stat"><small>Distância total</small><strong id="distance">—</strong></div><div class="stat"><small>Tempo estimado</small><strong id="duration">—</strong></div></div>
 <div class="status" id="status">Cadastre clientes para começar.</div>
 <div id="routeDetails" class="stops"></div>
-</section></div>
-<details class="card clients-panel" id="clientsPanel" style="margin-top:18px" open>
+</section></div></section>
+<section class="app-view" id="clientsView">
+<div class="view-toolbar"><div><h3>Clientes cadastrados</h3><div class="sub">Gerencie, edite, importe e exporte sua base de clientes.</div></div></div>
+<details class="card clients-panel" id="clientsPanel" open>
 <summary><span class="client-title-wrap">Clientes cadastrados <span class="badge" id="clientBadge">0 cliente(s)</span></span></summary>
 <div class="clients-body">
  <div class="clients-toolbar">
@@ -158,7 +196,21 @@ tbody tr:hover td{background:rgba(28,95,138,.15)}
  <div id="importStatus" class="import-status" aria-live="polite"></div>
  <div id="clients"><p class="sub">Nenhum cliente cadastrado.</p></div></div>
 </details>
-<section class="card map-panel" id="mapPanel" style="margin-top:18px"><h3>Mapa com trajeto real</h3><div class="sub">Visualize o percurso calculado, a origem e a sequência de visitas. Linhas e horários de transporte público aparecem quando a fonte consultada disponibiliza esses dados.</div><div id="map"></div></section>
+</section>
+<section class="app-view" id="visitsView">
+ <div class="view-toolbar"><div><h3>Visitas</h3><div class="sub">Acompanhe separadamente os clientes com visita agendada.</div></div>
+  <div class="field visit-filter" style="margin:0"><label for="visitDateFilter">Filtrar por data</label><input type="date" id="visitDateFilter"></div>
+ </div>
+ <div class="visits-summary">
+  <div class="visit-stat"><small>Visitas agendadas</small><strong id="visitTotal">0</strong></div>
+  <div class="visit-stat"><small>Hoje</small><strong id="visitToday">0</strong></div>
+  <div class="visit-stat"><small>Com horário</small><strong id="visitWithTime">0</strong></div>
+ </div>
+ <div class="card" style="padding:0;overflow:hidden"><div id="visitsList"></div></div>
+</section>
+<section class="app-view" id="mapView">
+<section class="card map-panel" id="mapPanel"><h3>Mapa com trajeto real</h3><div class="sub">Visualize o percurso calculado, a origem e a sequência de visitas. Linhas e horários de transporte público aparecem quando a fonte consultada disponibiliza esses dados.</div><div id="map"></div></section>
+</section>
 </main>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -211,6 +263,7 @@ function render(){
  if([...sel.options].some(o=>o.value===prev))sel.value=prev;
  $('manualWrap').hidden=sel.value!=='manual';
  $('count').textContent=clients.filter(c=>c.selected).length;
+ if($('visitsList'))renderVisits();
 }
 
 function downloadClientFile(content,filename,mime){
@@ -712,6 +765,55 @@ async function runRoute(mode){
   }
  }
 }
+
+// Navegação separada: Planejamento, Clientes, Visitas e Mapa.
+const VIEW_META={
+ planning:{title:'Planejamento',subtitle:'Cadastre clientes, selecione visitas e calcule o melhor trajeto.'},
+ clients:{title:'Clientes',subtitle:'Gerencie sua base de clientes e mantenha os cadastros organizados.'},
+ visits:{title:'Visitas',subtitle:'Visualize somente os clientes que possuem visitas agendadas.'},
+ map:{title:'Mapa de rotas',subtitle:'Consulte o mapa e os trajetos calculados pelo roteirizador.'}
+};
+function renderVisits(){
+ const filter=$('visitDateFilter')?.value||'';
+ const scheduled=clients.filter(c=>String(c.date||'').trim());
+ const list=scheduled.filter(c=>!filter||c.date===filter).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.appointmentTime||'').localeCompare(String(b.appointmentTime||''))||String(a.name||'').localeCompare(String(b.name||'')));
+ $('visitTotal').textContent=scheduled.length;
+ const today=new Date().toISOString().slice(0,10);
+ $('visitToday').textContent=scheduled.filter(c=>c.date===today).length;
+ $('visitWithTime').textContent=scheduled.filter(c=>c.appointmentTime).length;
+ if(!list.length){$('visitsList').innerHTML='<div class="empty-state">Nenhuma visita encontrada para o filtro selecionado.</div>';return;}
+ $('visitsList').innerHTML='<div class="clients-table-wrap"><table><thead><tr><th>Cliente</th><th>Data</th><th>Horário</th><th>Endereço</th><th>Observação</th></tr></thead><tbody>'+
+ list.map(c=>'<tr><td><b>'+esc(c.name)+'</b></td><td>'+esc(c.date||'—')+'</td><td>'+esc(c.appointmentTime||'—')+'</td><td>'+esc(c.address)+'</td><td>'+esc(c.notes||'—')+'</td></tr>').join('')+
+ '</tbody></table></div>';
+}
+function setView(view,updateHash=true){
+ const key=VIEW_META[view]?view:'planning';
+ document.querySelectorAll('.app-view').forEach(el=>el.classList.remove('active-view'));
+ const target=$(key+'View');if(target)target.classList.add('active-view');
+ document.querySelectorAll('.nav-link[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===key));
+ $('pageTitle').textContent=VIEW_META[key].title;
+ $('pageSubtitle').textContent=VIEW_META[key].subtitle;
+ if(key==='visits')renderVisits();
+ if(key==='map'){setTimeout(()=>map&&map.invalidateSize(),60);}
+ if(updateHash&&location.hash!=='#'+(key==='planning'?'planejamento':key))history.replaceState(null,'','#'+(key==='planning'?'planejamento':key));
+}
+document.querySelectorAll('.nav-link[data-view]').forEach(link=>link.addEventListener('click',e=>{e.preventDefault();setView(link.dataset.view);}));
+$('visitDateFilter').onchange=renderVisits;
+$('sidebarToggle').onclick=()=>{
+ const shell=document.querySelector('.app-shell');
+ const collapsed=shell.classList.toggle('sidebar-collapsed');
+ localStorage.setItem('solius_sidebar_collapsed',collapsed?'1':'0');
+ $('sidebarToggle').textContent=collapsed?'☰':'☰';
+ $('sidebarToggle').title=collapsed?'Expandir menu':'Recolher menu';
+ $('sidebarToggle').setAttribute('aria-label',$('sidebarToggle').title);
+};
+if(localStorage.getItem('solius_sidebar_collapsed')==='1'){
+ document.querySelector('.app-shell').classList.add('sidebar-collapsed');
+ $('sidebarToggle').title='Expandir menu';
+ $('sidebarToggle').setAttribute('aria-label','Expandir menu');
+}
+const initialHash=location.hash;
+setView(initialHash==='#clientes'?'clients':initialHash==='#visitas'?'visits':initialHash==='#mapa'?'map':'planning',false);
 $('routeCarBtn').onclick=()=>runRoute('car');
 $('routeDate').value=new Date().toISOString().slice(0,10);
 initMap();render();
