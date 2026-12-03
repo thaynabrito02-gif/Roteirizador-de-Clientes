@@ -195,39 +195,85 @@ function decodeTransitPolyline(str,precision=6){
  if(!str)return [];
  let index=0,lat=0,lon=0,out=[],factor=Math.pow(10,precision);
  const next=()=>{
-  let shift=0,result=0,b;
-  do{b=str.charCodeAt(index++)-63;result|=(b&31)<<shift;shift+=5;}while(b>=32&&index<str.length);
+  let shift=0,result=0,byte;
+  do{
+   if(index>=str.length)return null;
+   byte=str.charCodeAt(index++)-63;
+   result|=(byte&31)<<shift;
+   shift+=5;
+  }while(byte>=32);
   return (result&1)?~(result>>1):(result>>1);
  };
  while(index<str.length){
-  lat+=next();lon+=next();out.push([lat/factor,lon/factor]);
+  const dLat=next(),dLon=next();
+  if(dLat==null||dLon==null)break;
+  lat+=dLat;lon+=dLon;
+  out.push([lat/factor,lon/factor]);
  }
  return out;
 }
+function normalizeTransitPoints(arr){
+ if(!Array.isArray(arr)||!arr.length)return null;
+ const raw=arr.map(p=>{
+  if(Array.isArray(p)&&p.length>=2)return [Number(p[0]),Number(p[1])];
+  if(p&&p.lat!=null&&p.lon!=null)return [Number(p.lat),Number(p.lon)];
+  if(p&&p.lat!=null&&p.lng!=null)return [Number(p.lat),Number(p.lng)];
+  if(p&&p.latitude!=null&&p.longitude!=null)return [Number(p.latitude),Number(p.longitude)];
+  return null;
+ }).filter(p=>p&&p.every(Number.isFinite));
+ if(raw.length<2)return null;
+
+ // Alguns provedores entregam [lon,lat]. Detecta e corrige automaticamente.
+ const looksLatLon=p=>Math.abs(p[0])<=90&&Math.abs(p[1])<=180;
+ const looksLonLat=p=>Math.abs(p[1])<=90&&Math.abs(p[0])<=180;
+ const latLonScore=raw.filter(looksLatLon).length;
+ const lonLatScore=raw.filter(looksLonLat).length;
+ if(lonLatScore>latLonScore)return raw.map(p=>[p[1],p[0]]);
+ return raw;
+}
 function transitGeometry(leg){
  const g=leg?.legGeometry;
- if(!g)return null;
- const normalizePoints=arr=>{
-  if(!Array.isArray(arr)||!arr.length)return null;
-  const out=arr.map(p=>{
-   if(Array.isArray(p)&&p.length>=2)return [Number(p[0]),Number(p[1])];
-   if(p&&p.lat!=null&&p.lon!=null)return [Number(p.lat),Number(p.lon)];
-   if(p&&p.lat!=null&&p.lng!=null)return [Number(p.lat),Number(p.lng)];
-   return null;
-  }).filter(p=>p&&p.every(Number.isFinite));
-  return out.length?out:null;
- };
- if(typeof g==='string')return decodeTransitPolyline(g,6);
- if(Array.isArray(g))return normalizePoints(g);
- if(typeof g.points==='string')return decodeTransitPolyline(g.points,6);
- if(Array.isArray(g.points))return normalizePoints(g.points);
- return null;
-}
-function legFallbackGeometry(leg){
+ if(g){
+  if(typeof g==='string'){
+   for(const precision of [6,5]){
+    const pts=decodeTransitPolyline(g,precision);
+    if(pts.length>=2)return pts;
+   }
+  }
+  if(Array.isArray(g)){
+   const pts=normalizeTransitPoints(g);if(pts)return pts;
+  }
+  for(const key of ['points','encodedPolyline','polyline','geometry','coordinates']){
+   const value=g?.[key];
+   if(typeof value==='string'){
+    if(value.trim().startsWith('{')||value.trim().startsWith('[')){
+     try{
+      const parsed=JSON.parse(value);
+      const pts=normalizeTransitPoints(parsed?.coordinates||parsed);
+      if(pts)return pts;
+     }catch{}
+    }
+    for(const precision of [6,5]){
+     const pts=decodeTransitPolyline(value,precision);
+     if(pts.length>=2)return pts;
+    }
+   }
+   if(Array.isArray(value)){
+    const pts=normalizeTransitPoints(value);if(pts)return pts;
+   }
+  }
+ }
+ // Fallback mais fiel que uma linha reta: usa as etapas retornadas
+ // pelo roteador e, depois, as paradas intermediárias.
+ const stepPoints=(leg?.steps||[])
+  .map(s=>s?.lat!=null&&s?.lon!=null?[Number(s.lat),Number(s.lon)]:null)
+  .filter(p=>p&&p.every(Number.isFinite));
+ if(stepPoints.length>=2)return normalizeTransitPoints(stepPoints);
+
  const places=[leg?.from,...(leg?.intermediateStops||[]),leg?.to]
-  .filter(p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon)));
- if(places.length<2)return null;
- return places.map(p=>[Number(p.lat),Number(p.lon)]);
+  .filter(p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon)))
+  .map(p=>[Number(p.lat),Number(p.lon)]);
+ return places.length>=2?places:null;
 }
 function transitModeLabel(leg){
  const mode=String(leg?.mode||'').toUpperCase();
@@ -436,13 +482,31 @@ async function runRoute(){
         let geom=transitGeometry(leg);
         const fallback=legFallbackGeometry(leg);
         if(!geom&&fallback)geom=fallback;
-        if(geom&&geom.length){
+        if(geom&&geom.length>=2){
           const color=transitModeColor(leg);
           const feature={type:'Feature',geometry:{type:'LineString',coordinates:geom.map(p=>[p[1],p[0]])},properties:{}};
+          const transit=isRealTransitLeg(leg);
+          // A linha principal mostra exatamente a geometria devolvida pelo
+          // roteador. O halo torna ônibus/trem/metrô visíveis mesmo sobre
+          // o mapa detalhado.
           drawLine(feature,color);
-          // Destaque mais forte para o trecho efetivamente percorrido no transporte.
-          if(isRealTransitLeg(leg)){
-            L.geoJSON(feature,{style:{color,weight:8,opacity:.35}}).addTo(layer);
+          if(transit){
+            L.geoJSON(feature,{style:{color,weight:10,opacity:.22,lineCap:'round',lineJoin:'round'}}).addTo(layer);
+            const label=transitModeLabel(leg);
+            const route=leg?.routeShortName||leg?.routeLongName||'';
+            const headsign=leg?.headsign||'';
+            const stops=[leg?.from,...(leg?.intermediateStops||[]),leg?.to]
+              .filter(p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon)));
+            if(stops.length){
+              const mid=stops[Math.floor((stops.length-1)/2)];
+              L.marker([Number(mid.lat),Number(mid.lon)],{
+                icon:L.divIcon({
+                  className:'',
+                  html:'<div class="transit-line-label">'+esc(label)+(headsign?' → '+esc(headsign):'')+'</div>',
+                  iconSize:null
+                })
+              }).addTo(layer);
+            }
           }
         }
 
