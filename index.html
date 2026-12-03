@@ -207,10 +207,53 @@ function decodeTransitPolyline(str,precision=6){
 function transitGeometry(leg){
  const g=leg?.legGeometry;
  if(!g)return null;
+ const normalizePoints=arr=>{
+  if(!Array.isArray(arr)||!arr.length)return null;
+  const out=arr.map(p=>{
+   if(Array.isArray(p)&&p.length>=2)return [Number(p[0]),Number(p[1])];
+   if(p&&p.lat!=null&&p.lon!=null)return [Number(p.lat),Number(p.lon)];
+   if(p&&p.lat!=null&&p.lng!=null)return [Number(p.lat),Number(p.lng)];
+   return null;
+  }).filter(p=>p&&p.every(Number.isFinite));
+  return out.length?out:null;
+ };
  if(typeof g==='string')return decodeTransitPolyline(g,6);
- if(Array.isArray(g))return g;
- if(g.points)return decodeTransitPolyline(g.points,6);
+ if(Array.isArray(g))return normalizePoints(g);
+ if(typeof g.points==='string')return decodeTransitPolyline(g.points,6);
+ if(Array.isArray(g.points))return normalizePoints(g.points);
  return null;
+}
+function legFallbackGeometry(leg){
+ const places=[leg?.from,...(leg?.intermediateStops||[]),leg?.to]
+  .filter(p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon)));
+ if(places.length<2)return null;
+ return places.map(p=>[Number(p.lat),Number(p.lon)]);
+}
+function transitModeLabel(leg){
+ const mode=String(leg?.mode||'').toUpperCase();
+ const route=leg?.routeShortName||leg?.route||leg?.routeLongName||'';
+ if(mode==='WALK'||mode==='FOOT')return 'Caminhada';
+ if(mode==='SUBWAY'||mode==='METRO')return route?'Metrô '+route:'Metrô';
+ if(mode==='SUBURBAN'||mode==='RAIL'||mode==='TRAIN')return route?'Trem '+route:'Trem';
+ if(mode==='TRAM'||mode==='VLT')return route?'VLT '+route:'VLT';
+ if(mode==='BUS'||mode==='TROLLEYBUS')return route?'Ônibus '+route:'Ônibus';
+ if(mode==='FERRY')return route?'Barca '+route:'Barca';
+ return route?mode+' '+route:(mode||'Transporte público');
+}
+function transitModeColor(leg){
+ const mode=String(leg?.mode||'').toUpperCase();
+ if(mode==='WALK'||mode==='FOOT')return '#f59e0b';
+ if(mode==='BUS'||mode==='TROLLEYBUS')return '#16a34a';
+ if(mode==='SUBWAY'||mode==='METRO')return '#2563eb';
+ if(mode==='SUBURBAN'||mode==='RAIL'||mode==='TRAIN')return '#0f766e';
+ if(mode==='TRAM'||mode==='VLT')return '#7c3aed';
+ if(mode==='FERRY')return '#0891b2';
+ return '#0b8f62';
+}
+function isRealTransitLeg(leg){
+ if(leg?.transitLeg===true)return true;
+ const mode=String(leg?.mode||'').toUpperCase();
+ return ['BUS','TROLLEYBUS','SUBWAY','METRO','SUBURBAN','RAIL','TRAIN','TRAM','VLT','FERRY','MONORAIL','FUNICULAR','GONDOLA','CABLE_CAR'].includes(mode);
 }
 async function transitRoute(from,to,departureAt){
  const dt=departureAt instanceof Date?departureAt:new Date(departureAt);
@@ -226,15 +269,19 @@ async function transitRoute(from,to,departureAt){
   'maxItineraries=5',
   'maxTransfers=6',
   'maxTravelTime=1440',
-  'maxPreTransitTime=1800',
-  'maxPostTransitTime=1800',
+  'maxPreTransitTime=3600',
+  'maxPostTransitTime=3600',
   'maxMatchingDistance=1000',
   'detailedLegs=true',
   'detailedTransfers=true',
+  'showIntermediateStops=true',
+  'joinInterlinedLegs=false',
   'useRoutedTransfers=true',
   'transitModes=TRANSIT',
+  'directModes=',
   'preTransitModes=WALK',
   'postTransitModes=WALK',
+  'timetableView=false',
   'realtimeMode=REALTIME'
  ].join('&');
 
@@ -251,12 +298,16 @@ async function transitRoute(from,to,departureAt){
  try{j=await request('REALTIME');}catch(first){
   try{j=await request('OFF');}catch{throw first;}
  }
- let it=j.itineraries?.[0];
+ const pickTransitItinerary=data=>{
+  const list=data?.itineraries||[];
+  return list.find(x=>(x.legs||[]).some(isRealTransitLeg))||null;
+ };
+ let it=pickTransitItinerary(j);
  if(!it){
   try{
    const scheduled=await request('OFF');
-   it=scheduled.itineraries?.[0];
-   if(it)j=scheduled;
+   const candidate=pickTransitItinerary(scheduled);
+   if(candidate){it=candidate;j=scheduled;}
   }catch{}
  }
  if(!it){
@@ -290,7 +341,9 @@ function transitFallbackHtml(originText,targets){
  }).join('');
  return '<div class="note"><b>O roteador público gratuito não encontrou esta viagem.</b><br>O problema não é o seu cadastro: a base pública usada pelo sistema tem dados de ônibus do município do Rio de Janeiro, mas não cobre de forma completa as linhas intermunicipais de Duque de Caxias. Para não inventar uma rota, deixei os trechos prontos para o Google Maps, que calcula o transporte público no momento da consulta.<div style="margin-top:8px">'+items+'</div></div>';
 }
-function drawLine(geojson,color){L.geoJSON(geojson,{style:{color,weight:5,opacity:.9}}).addTo(layer);}
+function drawLine(geojson,color){
+ L.geoJSON(geojson,{style:{color,weight:6,opacity:.92,lineCap:'round',lineJoin:'round'}}).addTo(layer);
+}
 function markerIcon(n,type='c1'){
  const cls=type==='origin'?'origin':'c'+Math.min(Number(n)||1,10);
  return L.divIcon({className:'',html:'<div class="route-marker '+cls+'"><span>'+esc(type==='origin'?'O':n)+'</span></div>',iconSize:[34,34],iconAnchor:[12,32],popupAnchor:[5,-30]});
@@ -339,9 +392,29 @@ async function runRoute(){
       totalM+=tr.meters;totalS+=tr.seconds;
 
       for(const leg of tr.legs){
-        const geom=transitGeometry(leg);
+        let geom=transitGeometry(leg);
+        const fallback=legFallbackGeometry(leg);
+        if(!geom&&fallback)geom=fallback;
         if(geom&&geom.length){
-          drawLine({type:'Feature',geometry:{type:'LineString',coordinates:geom.map(p=>[p[1],p[0]])},properties:{}},leg.mode==='WALK'?'#e29a27':'#12945b');
+          const color=transitModeColor(leg);
+          const feature={type:'Feature',geometry:{type:'LineString',coordinates:geom.map(p=>[p[1],p[0]])},properties:{}};
+          drawLine(feature,color);
+          // Destaque mais forte para o trecho efetivamente percorrido no transporte.
+          if(isRealTransitLeg(leg)){
+            L.geoJSON(feature,{style:{color,weight:8,opacity:.35}}).addTo(layer);
+          }
+        }
+
+        // Mostra embarque, desembarque e paradas intermediárias quando a API fornece.
+        if(isRealTransitLeg(leg)){
+          const stops=[leg.from,...(leg.intermediateStops||[]),leg.to]
+            .filter(p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon)));
+          stops.forEach((stop,si)=>{
+            const title=si===0?'Embarque':si===stops.length-1?'Desembarque':'Parada';
+            L.circleMarker([Number(stop.lat),Number(stop.lon)],{
+              radius:5,weight:2,color:transitModeColor(leg),fillColor:'#fff',fillOpacity:1
+            }).bindTooltip(title+': '+esc(stop.name||'Parada'),{direction:'top'}).addTo(layer);
+          });
         }
       }
 
@@ -354,12 +427,7 @@ async function runRoute(){
         .addTo(layer);
       bounds.push([p.lat,p.lon]);
 
-      const modes=tr.legs.map(l=>{
-        const mode=String(l.mode||'').toUpperCase();
-        if(mode==='WALK'||mode==='FOOT')return 'Caminhada';
-        const line=l.routeShortName||l.route||l.displayName||l.routeLongName;
-        return line?mode+' '+line:mode||'Transporte público';
-      }).filter(Boolean);
+      const modes=tr.legs.map(transitModeLabel).filter(Boolean);
 
       const chegada=tr.endTime?new Date(tr.endTime):null;
       const chegadaTxt=chegada&&!Number.isNaN(chegada.getTime())?chegada.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
