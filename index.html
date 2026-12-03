@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solius Tecnologia | Roteirizador de Clientes</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--blue:#075b93;--blue2:#0878b9;--ink:#18354d;--muted:#6f8090;--line:#dfe7ed;--bg:#f3f7fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Inter,Arial,sans-serif}
+header{height:86px;background:linear-gradient(110deg,#075487,#0878b9);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 28px;box-shadow:0 3px 14px #1234}
+.brand{display:flex;align-items:center;gap:14px}.logo{width:112px;height:62px;object-fit:contain;background:#fff;border-radius:12px;padding:5px}
+header h1{font-size:20px;margin:0}header p{font-size:12px;margin:5px 0 0;opacity:.85}
+main{max-width:1380px;margin:26px auto;padding:0 20px}.intro{display:flex;justify-content:space-between;align-items:end;margin-bottom:18px}.intro h2{margin:0;font-size:25px}.intro p{color:var(--muted);margin:6px 0 0}
+.layout{display:grid;grid-template-columns:340px 1fr;gap:18px}.card{background:white;border:1px solid var(--line);border-radius:17px;padding:21px;box-shadow:0 7px 24px #18354d0c}
+h3{margin:0 0 7px;font-size:17px}.sub{color:var(--muted);font-size:12px;margin-bottom:18px;line-height:1.4}
+.field{margin:12px 0}.field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}.req{color:#d33}
+input,select,textarea{width:100%;border:1px solid #cbd7e0;border-radius:10px;padding:11px 12px;font:14px inherit;color:var(--ink);background:#fff}textarea{min-height:76px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer;background:#edf3f7;color:var(--ink);text-decoration:none;display:inline-block}
+.primary{background:var(--blue2);color:#fff}.danger{background:#fff0f0;color:#a22}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.note{background:#f1f7fb;border:1px solid #dfedf5;padding:11px;border-radius:10px;color:#536b7d;font-size:12px;line-height:1.45;margin:14px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:15px 0}.stat{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px}.stat small{display:block;color:var(--muted);font-size:11px}.stat strong{display:block;font-size:18px;margin-top:5px}
+#map{height:470px;border-radius:13px;border:1px solid var(--line);margin-top:12px}
+.status{font-size:12px;color:#63788a;min-height:18px;margin:8px 0}.error{color:#ad3030}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}th{background:#f6f9fb;color:#607487;font-size:10px;text-transform:uppercase}
+.check{width:17px;height:17px}.stops{margin-top:14px}.stop{padding:12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.stop:last-child{border:0}.badge{display:inline-block;background:#eaf4fa;color:#075b93;padding:4px 8px;border-radius:20px;font-size:11px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.row{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}header{padding:10px 15px}.logo{width:86px;height:52px}header h1{font-size:16px}main{padding:0 12px}}
+</style></head>
+<body>
+<header><div class="brand"><img class="logo" src="solius-logo.png" onerror="this.style.display='none'"><div><h1>Roteirizador de Clientes</h1><p>Solius Tecnologia · Cadastro, agenda e organização de visitas</p></div></div><span>ROTEIRIZAÇÃO</span></header>
+<main>
+<div class="intro"><div><h2>Roteirizador</h2><p>Cadastre clientes, selecione visitas e compare os trajetos.</p></div><span class="badge">Sistema de visitas</span></div>
+<div class="layout">
+<section class="card">
+<h3>Cadastro de cliente</h3><div class="sub">Nome e endereço são obrigatórios.</div>
+<form id="form">
+<div class="field"><label>Nome <span class="req">*</span></label><input id="name" required></div>
+<div class="field"><label>Endereço <span class="req">*</span></label><input id="address" required placeholder="Rua, número, bairro, cidade/UF"></div>
+<div class="row"><div class="field"><label>Horário de funcionamento</label><input id="hours" placeholder="08:00 às 18:00"></div><div class="field"><label>Data agendada</label><input id="date" type="date"></div></div>
+<div class="field"><label>Observação</label><textarea id="notes"></textarea></div>
+<button class="primary" type="submit">Adicionar cliente</button>
+</form>
+<div class="note">Os cadastros ficam armazenados neste navegador. Não são enviados para um servidor.</div>
+</section>
+<section class="card">
+<h3>Planejamento da rota</h3><div class="sub">Escolha uma origem cadastrada ou informe outro endereço. Marque os clientes que deseja visitar.</div>
+<div class="row">
+<div class="field"><label>Origem da rota <span class="req">*</span></label><select id="originSelect"><option value="">Selecione a origem</option><option value="manual">Outro endereço...</option></select></div>
+<div class="field"><label>Data da rota</label><input type="date" id="routeDate"></div>
+</div>
+<div id="manualWrap" class="field" hidden><label>Endereço de origem</label><input id="manualOrigin" placeholder="Rua, número, bairro, cidade/UF"></div>
+<div class="row"><div class="field"><label>Hora de saída</label><input type="time" id="departure" value="08:00"></div><div class="field"><label>Modo de transporte</label><select id="mode"><option value="car">Carro</option><option value="transit">Transporte público</option></select></div></div>
+<div class="toolbar"><button class="primary" id="routeBtn">Traçar rota</button><button id="selectAll">Selecionar todos</button><button id="clearSel">Limpar seleção</button></div>
+<div class="stats"><div class="stat"><small>Clientes selecionados</small><strong id="count">0</strong></div><div class="stat"><small>Distância total</small><strong id="distance">—</strong></div><div class="stat"><small>Tempo estimado</small><strong id="duration">—</strong></div></div>
+<div class="status" id="status">Cadastre clientes para começar.</div>
+<div id="routeDetails" class="stops"></div>
+</section></div>
+<section class="card" style="margin-top:18px"><h3>Mapa com trajeto real</h3><div class="sub">O mapa desenha a geometria retornada pelo serviço de rota. Sem linha reta substituindo o trajeto.</div><div id="map"></div></section>
+<section class="card" style="margin-top:18px"><h3>Clientes cadastrados</h3><div id="clients"><p class="sub">Nenhum cliente cadastrado.</p></div></section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $=id=>document.getElementById(id), KEY='solius_clients_v4';
+let clients=JSON.parse(localStorage.getItem(KEY)||'[]'), map, layer;
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function save(){localStorage.setItem(KEY,JSON.stringify(clients));render();}
+function initMap(){map=L.map('map').setView([-22.85,-43.3],10);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri — Sources: Esri, OpenStreetMap contributors'}).addTo(map);layer=L.layerGroup().addTo(map);}
+function render(){
+ const host=$('clients');
+ if(!clients.length){host.innerHTML='<p class="sub">Nenhum cliente cadastrado.</p>';}
+ else host.innerHTML='<div class="toolbar"><span class="badge">'+clients.filter(c=>c.selected).length+' selecionado(s)</span></div><table><thead><tr><th></th><th>Cliente</th><th>Endereço</th><th>Funcionamento</th><th>Agendamento</th><th></th></tr></thead><tbody>'+clients.map(c=>'<tr><td><input class="check" type="checkbox" '+(c.selected?'checked':'')+' onchange="toggle('+c.id+',this.checked)"></td><td><b>'+esc(c.name)+'</b></td><td>'+esc(c.address)+'</td><td>'+esc(c.hours||'—')+'</td><td>'+esc(c.date||'—')+'</td><td><button class="danger" onclick="removeClient('+c.id+')">Excluir</button></td></tr>').join('')+'</tbody></table>';
+ const sel=$('originSelect'),prev=sel.value;
+ sel.innerHTML='<option value="">Selecione a origem</option>'+clients.map(c=>'<option value="'+c.id+'">'+esc(c.name)+' — '+esc(c.address)+'</option>').join('')+'<option value="manual">Outro endereço...</option>';
+ if([...sel.options].some(o=>o.value===prev))sel.value=prev;
+ $('manualWrap').hidden=sel.value!=='manual';$('count').textContent=clients.filter(c=>c.selected).length;
+}
+window.toggle=(id,v)=>{const c=clients.find(x=>x.id===id);if(c)c.selected=v;localStorage.setItem(KEY,JSON.stringify(clients));$('count').textContent=clients.filter(x=>x.selected).length;render();};
+window.removeClient=id=>{clients=clients.filter(c=>c.id!==id);save();};
+$('originSelect').onchange=()=>{$('manualWrap').hidden=$('originSelect').value!=='manual';};
+$('form').onsubmit=e=>{e.preventDefault();const c={id:Date.now(),name:$('name').value.trim(),address:$('address').value.trim(),hours:$('hours').value,date:$('date').value,notes:$('notes').value,selected:true};if(!c.name||!c.address)return;clients.push(c);save();$('form').reset();if(clients.length===1)$('originSelect').value=String(c.id);render();};
+$('selectAll').onclick=()=>{clients.forEach(c=>c.selected=true);save();};
+$('clearSel').onclick=()=>{clients.forEach(c=>c.selected=false);save();};
+function geo(q){return fetch('https://photon.komoot.io/api/?limit=5&lang=default&osm_tag=&q='+encodeURIComponent(q+', Brasil')).then(r=>{if(!r.ok)throw Error('Busca de endereço retornou HTTP '+r.status);return r.json()}).then(j=>{const f=(j.features||[]).find(x=>{const p=x.properties||{};return /brazil|brasil/i.test([p.country,p.countrycode].join(' '))});const x=f||(j.features||[])[0];if(!x)throw Error('Endereço não localizado no Brasil: '+q);return {lat:x.geometry.coordinates[1],lon:x.geometry.coordinates[0],label:x.properties.name||q};});}
+async function carRoute(coords){
+ const coord=coords.map(p=>p.lon+','+p.lat).join(';');
+ const urls=[
+ 'https://router.project-osrm.org/route/v1/driving/'+coord+'?overview=full&geometries=geojson&steps=true',
+ 'https://routing.openstreetmap.de/routed-car/route/v1/driving/'+coord+'?overview=full&geometries=geojson&steps=true'
+ ];
+ let last;
+ for(const u of urls){try{const r=await fetch(u);if(!r.ok)throw Error('Roteador de carro HTTP '+r.status);const j=await r.json();if(j.code!=='Ok'||!j.routes?.[0])throw Error(j.message||'Rota não encontrada');return j.routes[0];}catch(e){last=e;}}
+ throw last||Error('Serviços de carro indisponíveis');
+}
+async function transitRoute(from,to){
+ // MOTIS v6 plan: omit language entirely, dates/times encoded in query.
+ const d=$('routeDate').value||new Date().toISOString().slice(0,10), t=$('departure').value||'08:00';
+ const dt=new Date(d+'T'+t+':00');
+ const when=encodeURIComponent(dt.toISOString());
+ const base='https://api.transitous.org/api/v6/plan?fromPlace='+from.lat+','+from.lon+'&toPlace='+to.lat+','+to.lon+'&time='+when+'&searchWindow=3600&numItineraries=3';
+ const r=await fetch(base,{headers:{'Accept':'application/json'}});
+ const body=await r.text();if(!r.ok)throw Error('Transporte público HTTP '+r.status+': '+body.slice(0,240));
+ const j=JSON.parse(body);
+ const it=j.itineraries?.[0]||j.plan?.itineraries?.[0];
+ if(!it)throw Error('Nenhuma viagem de transporte público encontrada para este trecho/horário.');
+ const legs=it.legs||[];
+ return {seconds:(it.duration||legs.reduce((s,l)=>s+(l.duration||0),0)),meters:legs.reduce((s,l)=>s+(l.distance||0),0),legs};
+}
+function fmt(sec){let m=Math.round(sec/60);return m<60?m+' min':Math.floor(m/60)+'h '+(m%60)+' min';}
+function drawLine(geojson,color){L.geoJSON(geojson,{style:{color,weight:5,opacity:.9}}).addTo(layer);}
+async function runRoute(){
+ const chosen=clients.filter(c=>c.selected);
+ if(!chosen.length){$('status').textContent='Marque ao menos um cliente na tabela.';$('status').className='status error';return;}
+ const oVal=$('originSelect').value;let originText='',originClient=null;
+ if(!oVal){$('status').textContent='Escolha a origem da rota.';$('status').className='status error';return;}
+ if(oVal==='manual'){originText=$('manualOrigin').value.trim();if(!originText){$('status').textContent='Informe o endereço da origem.';$('status').className='status error';return;}}
+ else{originClient=clients.find(c=>String(c.id)===oVal);originText=originClient?.address||'';}
+ const targets=chosen.filter(c=>!originClient||c.id!==originClient.id);
+ if(!targets.length){$('status').textContent='Selecione pelo menos um destino diferente da origem.';$('status').className='status error';return;}
+ $('status').textContent='Localizando endereços...';$('status').className='status';
+ $('distance').textContent='—';$('duration').textContent='—';$('routeDetails').innerHTML='';
+ layer.clearLayers();
+ try{
+  const origin=await geo(originText), pts=[origin];
+  for(const c of targets){$('status').textContent='Localizando '+c.name+'...';pts.push(await geo(c.address));}
+  const mode=$('mode').value;let totalM=0,totalS=0;const bounds=[];
+  L.marker([origin.lat,origin.lon]).bindPopup('Origem').addTo(layer);bounds.push([origin.lat,origin.lon]);
+  if(mode==='car'){
+    $('status').textContent='Calculando trajeto pelas ruas...';
+    const route=await carRoute(pts);totalM=route.distance;totalS=route.duration;
+    drawLine(route.geometry,'#0878c1');
+    pts.slice(1).forEach((p,i)=>{L.marker([p.lat,p.lon]).bindPopup((i+1)+'. '+esc(targets[i].name)).addTo(layer);bounds.push([p.lat,p.lon]);});
+    $('routeDetails').innerHTML=targets.map((c,i)=>'<div class="stop"><div><b>'+(i+1)+'. '+esc(c.name)+'</b><div class="sub">'+esc(c.address)+'</div></div><span>'+fmt(route.duration/targets.length)+'</span></div>').join('');
+  }else{
+    let prev=pts[0],routeHtml='';
+    for(let i=0;i<targets.length;i++){
+      $('status').textContent='Calculando transporte público: trecho '+(i+1)+' de '+targets.length+'...';
+      const tr=await transitRoute(prev,pts[i+1]);totalM+=tr.meters;totalS+=tr.seconds;
+      for(const leg of tr.legs){if(leg.geometry)drawLine(leg.geometry,leg.transitLeg?'#12945b':'#e29a27');}
+      const p=pts[i+1];L.marker([p.lat,p.lon]).bindPopup((i+1)+'. '+esc(targets[i].name)).addTo(layer);bounds.push([p.lat,p.lon]);
+      routeHtml+='<div class="stop"><div><b>'+(i+1)+'. '+esc(targets[i].name)+'</b><div class="sub">'+tr.legs.map(l=>esc(l.routeShortName||l.mode||'Caminhada')).join(' → ')+'</div></div><span>'+fmt(tr.seconds)+'</span></div>';
+      prev=p;
+    }
+    $('routeDetails').innerHTML=routeHtml;
+  }
+  $('distance').textContent=(totalM/1000).toFixed(1).replace('.',',')+' km';$('duration').textContent=fmt(totalS);
+  map.fitBounds(bounds,{padding:[35,35]});$('status').textContent='Rota calculada. Confira o traçado e os trechos abaixo.';$('status').className='status';
+ }catch(e){console.error(e);$('status').textContent=e.message||'Falha ao calcular rota.';$('status').className='status error';$('routeDetails').innerHTML='<div class="note">O serviço gratuito pode estar indisponível ou não cobrir este endereço. Confira o endereço completo e tente novamente.</div>';}
+}
+$('routeBtn').onclick=runRoute;
+$('routeDate').value=new Date().toISOString().slice(0,10);
+initMap();render();
+</script></body></html>
