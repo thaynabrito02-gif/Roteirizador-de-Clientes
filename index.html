@@ -29,7 +29,7 @@ button,.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor
 .clients-panel[open] summary:after{transform:rotate(180deg)}
 .clients-panel .clients-body{padding:0 21px 21px}
 .clients-panel .client-title-wrap{display:flex;align-items:center;gap:10px}
-.transit-line-label{background:#fff;border:2px solid #147db5;border-radius:999px;padding:4px 8px;font:700 12px/1.1 Arial,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.2);color:#123;pointer-events:none}.transit-stop-label{font-weight:700}.route-marker{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 7px #18354d55}
+.transit-leg-detail{margin-top:7px;padding:7px 9px;background:#f4f8fb;border-left:3px solid #1683b8;border-radius:6px;font-size:12px;line-height:1.35}.transit-leg-detail span{color:#536575}.transit-line-label{background:#fff;border:2px solid #147db5;border-radius:999px;padding:4px 8px;font:700 12px/1.1 Arial,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.2);color:#123;pointer-events:none}.transit-stop-label{font-weight:700}.route-marker{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 7px #18354d55}
 .route-marker span{transform:rotate(45deg);font-size:14px;font-weight:800;color:#fff;line-height:1}
 .route-marker.origin{background:#15803d}
 .route-marker.c1{background:#e53935}.route-marker.c2{background:#fb8c00}.route-marker.c3{background:#1e88e5}.route-marker.c4{background:#8e24aa}.route-marker.c5{background:#00897b}.route-marker.c6{background:#6d4c41}.route-marker.c7{background:#3949ab}.route-marker.c8{background:#c0ca33}.route-marker.c9{background:#d81b60}.route-marker.c10{background:#546e7a}
@@ -318,7 +318,7 @@ async function transitRoute(from,to,departureAt){
   'arriveBy=false',
   'searchWindow=86400',
   'maxTransfers=8',
-  'maxTravelTime=2880',
+  'maxTravelTime=14400',
   'maxPreTransitTime=7200',
   'maxPostTransitTime=7200',
   'maxMatchingDistance=2000',
@@ -386,7 +386,8 @@ async function transitRoute(from,to,departureAt){
  // Isso ajuda em endereços que ficam em ruas sem ponto de embarque
  // exatamente no raio inicial.
  const wider=baseParams
-   .replace('maxMatchingDistance=2000','maxMatchingDistance=5000')
+   .replace('maxTravelTime=14400','maxTravelTime=21600')
+   .replace('maxMatchingDistance=2000','maxMatchingDistance=8000')
    .replace('maxPreTransitTime=7200','maxPreTransitTime=10800')
    .replace('maxPostTransitTime=7200','maxPostTransitTime=10800');
  try{
@@ -411,6 +412,16 @@ async function transitRoute(from,to,departureAt){
  throw Error('Não foi encontrada uma viagem de transporte público com dados de rota para este trecho e horário. O sistema não vai desenhar uma linha falsa de ônibus/metrô/trem.');
 }
 function fmt(sec){let m=Math.round(sec/60);return m<60?m+' min':Math.floor(m/60)+'h '+(m%60)+' min';}
+function fmtTime(value){if(!value)return '';const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
+function transitLegInfo(leg){
+ const label=transitModeLabel(leg), dep=fmtTime(leg?.startTime||leg?.departureTime), arr=fmtTime(leg?.endTime||leg?.arrivalTime);
+ const route=leg?.routeShortName||leg?.routeLongName||'';
+ const from=leg?.from?.name||leg?.from?.stopName||'';
+ const to=leg?.to?.name||leg?.to?.stopName||'';
+ const head=leg?.headsign||'';
+ if(!isRealTransitLeg(leg)) return '';
+ return '<div class="transit-leg-detail"><b>'+esc(label)+'</b>'+(route&&route!==label?' · linha '+esc(route):'')+(head?' → '+esc(head):'')+(dep&&arr?' · '+dep+'–'+arr:'')+(from&&to?'<br><span>'+esc(from)+' → '+esc(to)+'</span>':'')+'</div>';
+}
 function googleTransitUrl(origin,destination,departure){
  const params=new URLSearchParams({
   api:'1',
@@ -533,10 +544,11 @@ async function runRoute(){
       bounds.push([p.lat,p.lon]);
 
       const modes=tr.legs.map(transitModeLabel).filter(Boolean);
+      const legDetails=tr.legs.map(transitLegInfo).filter(Boolean).join('');
 
       const chegada=tr.endTime?new Date(tr.endTime):null;
       const chegadaTxt=chegada&&!Number.isNaN(chegada.getTime())?chegada.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
-      routeHtml+='<div class="stop"><div><b>'+(i+1)+'. '+esc(targets[i].name)+'</b><div class="sub">'+esc(modes.join(' → '))+(chegadaTxt?' · chegada '+chegadaTxt:'')+'</div></div><span>'+fmt(tr.seconds)+'</span></div>';
+      routeHtml+='<div class="stop"><div><b>'+(i+1)+'. '+esc(targets[i].name)+'</b><div class="sub">'+esc(modes.join(' → '))+(chegadaTxt?' · chegada '+chegadaTxt:'')+'</div>'+legDetails+'</div><span>'+fmt(tr.seconds)+'</span></div>';
 
       // O próximo trecho parte depois que este termina. Antes, todos os
       // trechos eram consultados sempre às 08:00, produzindo horários incorretos.
