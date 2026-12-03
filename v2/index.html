@@ -81,32 +81,48 @@ $('form').onsubmit=e=>{e.preventDefault();const c={id:Date.now(),name:$('name').
 $('selectAll').onclick=()=>{clients.forEach(c=>c.selected=true);save();};
 $('clearSel').onclick=()=>{clients.forEach(c=>c.selected=false);save();};
 async function geo(q){
- const query=String(q||'').trim();
- if(!query)throw Error('Endereço vazio.');
- const qs=[
-  'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=br&q='+encodeURIComponent(query+', Brasil'),
-  'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&q='+encodeURIComponent(query+', Brasil')
- ];
+ const original=String(q||'').trim();
+ if(!original)throw Error('Endereço vazio.');
+ const normalize=s=>String(s||'')
+  .replace(/\\bESQUINA\\s+COM\\b[\\s\\S]*?(?=\\bCENTRO\\b|\\bBAIRRO\\b|\\bCEP\\b|$)/i,' ')
+  .replace(/\\s+/g,' ')
+  .replace(/\\s*,\\s*/g,', ')
+  .replace(/\\s*-\\s*/g,' ')
+  .replace(/\\bAV\\.?\\b/gi,'Avenida')
+  .replace(/\\bR\\.?\\b/gi,'Rua')
+  .replace(/\\bROD\\.?\\b/gi,'Rodovia')
+  .trim();
+ const clean=normalize(original);
+ const candidates=[...new Set([
+  original,clean,clean.replace(/,?\\s*Brasil$/i,''),clean+', RJ, Brasil'
+ ])];
+ const searchNominatim=async query=>{
+  const u='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=br&q='+encodeURIComponent(query+', Brasil');
+  const r=await fetch(u,{headers:{'Accept':'application/json'}});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const j=await r.json();
+  const br=(j||[]).filter(v=>String(v?.address?.country_code||'').toLowerCase()==='br');
+  const x=br[0]||(j||[])[0];
+  if(x?.lat&&x?.lon)return {lat:Number(x.lat),lon:Number(x.lon),label:x.display_name||query};
+  return null;
+ };
  let last=null;
- for(const u of qs){
+ for(const query of candidates){
+  try{const x=await searchNominatim(query);if(x)return x;}catch(e){last=e;}
+ }
+ for(const query of candidates.slice(0,3)){
   try{
+   const u='https://photon.komoot.io/api/?limit=5&q='+encodeURIComponent(query+', Brasil');
    const r=await fetch(u,{headers:{'Accept':'application/json'}});
-   if(!r.ok){last=Error('Busca de endereço HTTP '+r.status);continue;}
+   if(!r.ok)throw Error('HTTP '+r.status);
    const j=await r.json();
-   const x=(j||[]).find(v=>String(v?.address?.country_code||'').toLowerCase()==='br')||(j||[])[0];
-   if(x?.lat&&x?.lon)return {lat:Number(x.lat),lon:Number(x.lon),label:x.display_name||query};
+   const features=j.features||[];
+   const x=features.find(v=>/Brasil|Brazil/i.test([v?.properties?.country,v?.properties?.countrycode].join(' ')))||features[0];
+   const co=x?.geometry?.coordinates;
+   if(Array.isArray(co)&&co.length>=2)return {lat:Number(co[1]),lon:Number(co[0]),label:x.properties?.name||query};
   }catch(e){last=e;}
  }
- // Fallback Photon: sem lang=pt e sem osm_tag vazio, que podem causar HTTP 400.
- try{
-  const u='https://photon.komoot.io/api/?limit=5&q='+encodeURIComponent(query+', Brasil');
-  const r=await fetch(u,{headers:{'Accept':'application/json'}});
-  if(!r.ok)throw Error('Busca alternativa de endereço HTTP '+r.status);
-  const j=await r.json();
-  const x=(j.features||[]).find(v=>/brasil|brazil/i.test([v?.properties?.country,v?.properties?.countrycode].join(' ')))||(j.features||[])[0];
-  if(x?.geometry?.coordinates)return {lat:Number(x.geometry.coordinates[1]),lon:Number(x.geometry.coordinates[0]),label:x.properties?.name||query};
- }catch(e){last=e;}
- throw Error('Não consegui localizar este endereço: '+query+'. Confira rua, número, bairro e cidade. '+(last?.message||''));
+ throw Error('Não consegui localizar este endereço: '+original+'. Tente cadastrar no formato "Rua/Avenida, número, bairro, cidade - UF".'+(last?.message?' ('+last.message+')':''));
 }
 async function carRoute(coords){
  const coord=coords.map(p=>p.lon+','+p.lat).join(';');
