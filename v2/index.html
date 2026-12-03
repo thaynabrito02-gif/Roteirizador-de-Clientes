@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><!-- BUILD: 2026-12-03-TRANSIT-MAP-V3 -->
+<head><!-- BUILD: 2026-12-03-TRANSIT-MAP-V4 -->
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roteirizador • Roteirizador de Clientes V2 - Solius Tecnologia | Roteirizador de Clientes</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -284,12 +284,7 @@ async function transitRoute(from,to,departureTime='08:00',arriveBy=false,schedul
    });
    const best=scored[0]; if(!best||!best.legs.length)throw Error('O serviço não retornou os trechos da viagem.');
    const endTime=best.it.endTime||best.it.end_time;
-   return {
-    seconds:best.duration,
-    meters:best.legs.reduce((sum,l)=>sum+(Number(l.distance)||0),0),
-    legs:best.legs,itinerary:best.it,
-    arrivalTime:endTime?new Date(Number(endTime)).toISOString().slice(11,16):null
-   };
+   return {seconds:best.duration,meters:best.legs.reduce((sum,l)=>sum+(Number(l.distance)||0),0),legs:best.legs,itinerary:best.it,arrivalTime:endTime?new Date(Number(endTime)).toISOString().slice(11,16):null};
   }catch(e){lastError=e;}
  }
  throw Object.assign(new Error('Não foi encontrada uma viagem de transporte público no serviço gratuito para este trecho.'),{code:'TRANSIT_UNAVAILABLE',cause:lastError});
@@ -366,4 +361,96 @@ function drawTransitLeg(leg,bounds){
   }
  }
  return info;
-}>
+}
+
+function googleTransitUrl(from,to){
+ const p=new URLSearchParams({api:'1',origin:from.lat+','+from.lon,destination:to.lat+','+to.lon,travelmode:'transit'});
+ return 'https://www.google.com/maps/dir/?'+p.toString();
+}
+function drawLine(geojson,color){L.geoJSON(geojson,{style:{color,weight:5,opacity:.9}}).addTo(layer);}
+function markerIcon(n,type='c1'){
+ const cls=type==='origin'?'origin':'c'+Math.min(Number(n)||1,10);
+ return L.divIcon({className:'',html:'<div class="route-marker '+cls+'"><span>'+esc(type==='origin'?'O':n)+'</span></div>',iconSize:[34,34],iconAnchor:[0,34],popupAnchor:[16,-30]});
+}
+function nearestPointOnLine(point,coords){
+ if(!Array.isArray(coords)||coords.length<2)return [point.lon,point.lat];
+ let best=coords[0],bestD=Infinity;
+ for(let i=0;i<coords.length-1;i++){
+  const a=coords[i],b=coords[i+1];
+  const px=point.lon,py=point.lat,dx=b[0]-a[0],dy=b[1]-a[1];
+  const len2=dx*dx+dy*dy;
+  let t=len2?((px-a[0])*dx+(py-a[1])*dy)/len2:0;
+  t=Math.max(0,Math.min(1,t));
+  const x=a[0]+t*dx,y=a[1]+t*dy,d=(px-x)*(px-x)+(py-y)*(py-y);
+  if(d<bestD){bestD=d;best=[x,y];}
+ }
+ return best;
+}
+function haversineKm(a,b){
+ const R=6371,rad=Math.PI/180;
+ const dLat=(b.lat-a.lat)*rad,dLon=(b.lon-a.lon)*rad;
+ const x=Math.sin(dLat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLon/2)**2;
+ return 2*R*Math.asin(Math.sqrt(x));
+}
+async function runRoute(){
+ let transitFallbackUsed=false;
+ const chosen=clients.filter(c=>c.selected);
+ if(!chosen.length){$('status').textContent='Marque ao menos um cliente na tabela.';$('status').className='status error';return;}
+ const oVal=$('originSelect').value;let originText='',originClient=null;
+ if(!oVal){$('status').textContent='Escolha a origem da rota.';$('status').className='status error';return;}
+ if(oVal==='manual'){originText=$('manualOrigin').value.trim();if(!originText){$('status').textContent='Informe o endereço de origem.';$('status').className='status error';return;}}
+ else{originClient=clients.find(c=>String(c.id)===oVal);originText=originClient?.address||'';}
+ const targets=chosen.filter(c=>!originClient||c.id!==originClient.id);
+ if(!targets.length){$('status').textContent='Selecione pelo menos um cliente diferente da origem.';$('status').className='status error';return;}
+ $('status').textContent='Localizando endereços...';$('status').className='status';
+ $('distance').textContent='—';$('duration').textContent='—';$('routeDetails').innerHTML='';$('routeWarnings').innerHTML='';layer.clearLayers();
+ try{
+  const origin=await geo(originText),pts=[origin];
+  for(const c of targets){$('status').textContent='Localizando '+c.name+'...';pts.push(await geo(c.address));}
+  const mode=$('mode').value;let totalM=0,totalS=0;const bounds=[[origin.lat,origin.lon]];
+  if(mode==='car'){
+   $('status').textContent='Calculando o trajeto de carro...';
+   const route=await carRoute([origin,...targets.map(c=>pts[targets.indexOf(c)+1])]);
+   const orderedTargets=(route.orderedNames||[]).slice(1).map(idx=>targets[idx-1]).filter(Boolean);
+   const orderedPoints=route.orderedPoints||[origin,...targets.map(c=>pts[targets.indexOf(c)+1])];
+   const lineCoords=route.geometry?.coordinates||[];
+   drawLine(route.geometry,'#0878c1');totalM=Number(route.distance)||0;totalS=Number(route.duration)||0;
+   const originSnap=nearestPointOnLine(origin,lineCoords);L.marker([originSnap[1],originSnap[0]],{icon:markerIcon(0,'origin')}).bindPopup('<b>Origem</b><br>'+esc(originText)).addTo(layer);bounds.push([originSnap[1],originSnap[0]]);
+   orderedPoints.slice(1).forEach((p,i)=>{const cc=orderedTargets[i],n=i+1,snapped=nearestPointOnLine(p,lineCoords);L.marker([snapped[1],snapped[0]],{icon:markerIcon(n)}).bindPopup('<b>'+n+'. '+esc(cc?.name||'Destino')+'</b><br>'+esc(cc?.address||'')+(cc?.appointmentTime?'<br><b>Agendado: '+esc(cc.appointmentTime)+'</b>':'')).addTo(layer);bounds.push([snapped[1],snapped[0]]);});
+   const legs=route.legs||[];$('routeDetails').innerHTML=orderedTargets.map((cc,i)=>{const leg=legs[i],sec=Number(leg?.duration)||0,meters=Number(leg?.distance)||0;return '<div class="stop"><div><b>'+(i+1)+'. '+esc(cc.name)+'</b><div class="sub">'+esc(cc.address)+(cc.appointmentTime?' · Agendado: '+esc(cc.appointmentTime):'')+'</div></div><span>'+fmt(sec)+(meters?' · '+(meters/1000).toFixed(1).replace('.',',')+' km':'')+'</span></div>';}).join('');
+  }else{
+   let prev=origin,routeHtml='',lastTransitArrival=null;
+   L.marker([origin.lat,origin.lon],{icon:markerIcon(0,'origin')}).bindPopup('<b>Origem</b><br>'+esc(originText)).addTo(layer);
+   for(let i=0;i<targets.length;i++){
+    const target=targets[i],p=pts[i+1],n=i+1;$('status').textContent='Calculando transporte público: trecho '+n+' de '+targets.length+'...';
+    try{
+     const dep=lastTransitArrival||$('departure').value||'08:00';const tr=await transitRoute(prev,p,dep,!!target.appointmentTime,target.appointmentTime);totalM+=tr.meters;totalS+=tr.seconds;if(tr.arrivalTime)lastTransitArrival=tr.arrivalTime;
+     const transitCards=[];
+     for(const leg of tr.legs){const info=drawTransitLeg(leg,bounds);const label=[info.icon,info.label,info.short||'',info.head?'→ '+info.head:''].filter(Boolean).join(' ');transitCards.push('<span class="mode-chip">'+esc(label)+'</span>');}
+     const allCoords=tr.legs.flatMap(l=>legCoords(l));const snapped=nearestPointOnLine(p,allCoords);
+     L.marker([snapped[1],snapped[0]],{icon:markerIcon(n)}).bindPopup('<b>'+n+'. '+esc(target.name)+'</b><br>'+esc(target.address||'')).addTo(layer);bounds.push([snapped[1],snapped[0]]);
+     const sequence=tr.legs.map(l=>{const inf=transitInfo(l);return esc([inf.icon,inf.label,inf.short||'',inf.head?'→ '+inf.head:''].filter(Boolean).join(' '));}).join(' → ');
+     routeHtml+='<div class="stop"><div><b>'+n+'. '+esc(target.name)+'</b><div class="sub">'+sequence+'</div><div class="transit-card"><b>Transportes deste trecho</b><div style="margin-top:5px">'+transitCards.join('')+'</div></div></div><span>'+fmt(tr.seconds)+'</span></div>';
+    }catch(err){
+     transitFallbackUsed=true;
+     try{
+      const fallback=await carSequentialRoute([prev,p]);totalM+=fallback.distance;totalS+=fallback.duration;const fallbackCoords=fallback.legs.flatMap(l=>l.geometry?.coordinates||[]);if(fallbackCoords.length)drawLine({type:'LineString',coordinates:fallbackCoords},'#d88919');
+      L.marker([p.lat,p.lon],{icon:markerIcon(n)}).bindPopup('<b>'+n+'. '+esc(target.name)+'</b><br>'+esc(target.address||'')+'<br><b>🚗 Alternativa viária</b>').addTo(layer);fallbackCoords.forEach(x=>{if(Array.isArray(x)&&x.length>=2)bounds.push([x[1],x[0]]);});bounds.push([p.lat,p.lon]);
+      routeHtml+='<div class="stop"><div><b>'+n+'. '+esc(target.name)+'</b><div class="sub">Transporte público não encontrado. Foi desenhada uma alternativa viária em laranja.</div></div><span>'+fmt(fallback.duration)+' · '+(fallback.distance/1000).toFixed(1).replace('.',',')+' km</span></div>';
+     }catch(fallbackErr){
+      L.marker([p.lat,p.lon],{icon:markerIcon(n)}).bindPopup('<b>'+n+'. '+esc(target.name)+'</b><br>'+esc(target.address||'')).addTo(layer);bounds.push([p.lat,p.lon]);routeHtml+='<div class="stop"><div><b>'+n+'. '+esc(target.name)+'</b><div class="sub">Não foi possível calcular este trecho automaticamente. Confira o endereço.</div></div></div>';
+     }
+    }
+    prev=p;
+   }
+   $('routeDetails').innerHTML=routeHtml;
+  }
+  $('distance').textContent=totalM>0?(totalM/1000).toFixed(1).replace('.',',')+' km':'—';$('duration').textContent=totalS>0?fmt(totalS):'—';map.fitBounds(bounds,{padding:[35,35]});
+  $('status').textContent=transitFallbackUsed?'Rota calculada. Os transportes encontrados aparecem no mapa; trechos sem transporte público aparecem em laranja.':'Rota calculada. Os transportes públicos, caminhadas e paradas estão identificados no mapa.';$('status').className='status';
+ }catch(e){console.error(e);$('status').textContent=e.message||'Falha ao calcular rota.';$('status').className='status error';$('routeDetails').innerHTML='<div class="note">O serviço gratuito pode estar indisponível ou não cobrir este endereço. Confira o endereço completo e tente novamente.</div>';}
+}
+
+$('routeBtn').onclick=runRoute;
+$('routeDate').value=new Date().toISOString().slice(0,10);
+initMap();render();
+</script></body></html>
