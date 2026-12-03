@@ -259,34 +259,43 @@ async function transitRoute(from,to,departureAt){
  const dt=departureAt instanceof Date?departureAt:new Date(departureAt);
  if(Number.isNaN(dt.getTime()))throw Error('Data ou hora da rota inválida.');
  const when=encodeURIComponent(dt.toISOString());
- const params=[
+
+ // O Transitous pode eliminar uma viagem de transporte público quando
+ // uma rota direta é considerada mais rápida. Para o roteirizador isso
+ // é indesejado: quando o usuário escolhe "Transporte público", queremos
+ // procurar transporte coletivo de verdade antes de aceitar qualquer
+ // alternativa viária.
+ const baseParams=[
   'fromPlace='+encodeURIComponent(from.lat+','+from.lon),
   'toPlace='+encodeURIComponent(to.lat+','+to.lon),
   'time='+when,
   'arriveBy=false',
-  'searchWindow=21600',
-  'numItineraries=5',
-  'maxItineraries=5',
-  'maxTransfers=6',
-  'maxTravelTime=1440',
-  'maxPreTransitTime=3600',
-  'maxPostTransitTime=3600',
-  'maxMatchingDistance=1000',
+  'searchWindow=86400',
+  'maxTransfers=8',
+  'maxTravelTime=2880',
+  'maxPreTransitTime=7200',
+  'maxPostTransitTime=7200',
+  'maxMatchingDistance=2000',
   'detailedLegs=true',
   'detailedTransfers=true',
   'showIntermediateStops=true',
+  'withScheduledSkippedStops=true',
   'joinInterlinedLegs=false',
   'useRoutedTransfers=true',
-  'transitModes=TRANSIT',
+  'transitModes=BUS,TROLLEYBUS,SUBWAY,SUBURBAN,TRAM,RAIL,FERRY,MONORAIL,FUNICULAR,CABLE_CAR',
   'directModes=',
   'preTransitModes=WALK',
   'postTransitModes=WALK',
-  'timetableView=false',
-  'realtimeMode=REALTIME'
+  'maxDirectTime=0',
+  'fastestDirectFactor=100',
+  'timetableView=true',
+  'numItineraries=10',
+  'maxItineraries=10',
+  'language=pt-BR'
  ].join('&');
 
  const request=async realtimeMode=>{
-  const query=params.replace('realtimeMode=REALTIME','realtimeMode='+realtimeMode);
+  const query=baseParams+'&realtimeMode='+realtimeMode;
   const r=await fetch('https://api.transitous.org/api/v6/plan?'+query,{headers:{'Accept':'application/json'}});
   const body=await r.text();
   if(!r.ok)throw Error('Transporte público HTTP '+r.status+': '+body.slice(0,240));
@@ -294,34 +303,66 @@ async function transitRoute(from,to,departureAt){
   return j;
  };
 
- let j;
- try{j=await request('REALTIME');}catch(first){
-  try{j=await request('OFF');}catch{throw first;}
- }
  const pickTransitItinerary=data=>{
   const list=data?.itineraries||[];
-  return list.find(x=>(x.legs||[]).some(isRealTransitLeg))||null;
+  const candidates=list.filter(x=>(x.legs||[]).some(isRealTransitLeg));
+  // Prefere menos baldeações e, em seguida, menor duração.
+  return candidates.sort((a,b)=>{
+   const ta=Number(a.transfers)||0,tb=Number(b.transfers)||0;
+   if(ta!==tb)return ta-tb;
+   return (Number(a.duration)||Infinity)-(Number(b.duration)||Infinity);
+  })[0]||null;
  };
- let it=pickTransitItinerary(j);
- if(!it){
+
+ let responses=[];
+ for(const realtimeMode of ['REALTIME','OFF']){
   try{
-   const scheduled=await request('OFF');
-   const candidate=pickTransitItinerary(scheduled);
-   if(candidate){it=candidate;j=scheduled;}
-  }catch{}
+   const data=await request(realtimeMode);
+   responses.push(data);
+   const it=pickTransitItinerary(data);
+   if(it){
+    const legs=it.legs||[];
+    return {
+     seconds:Number(it.duration)||legs.reduce((s,l)=>s+(Number(l.duration)||0),0),
+     meters:legs.reduce((s,l)=>s+(Number(l.distance)||0),0),
+     legs,
+     startTime:it.startTime,
+     endTime:it.endTime,
+     transfers:Number(it.transfers)||0
+    };
+   }
+  }catch(e){
+   console.warn('Transitous '+realtimeMode+' falhou',e);
+  }
  }
- if(!it){
-  throw Error('Não foi encontrada uma viagem de transporte público entre estes pontos para o horário informado. A região pode ter cobertura parcial de linhas/horários.');
- }
- const legs=it.legs||[];
- return {
-  seconds:Number(it.duration)||legs.reduce((s,l)=>s+(Number(l.duration)||0),0),
-  meters:legs.reduce((s,l)=>s+(Number(l.distance)||0),0),
-  legs,
-  startTime:it.startTime,
-  endTime:it.endTime,
-  transfers:Number(it.transfers)||0
- };
+
+ // Segunda tentativa: aumenta ainda mais o raio de acesso às paradas.
+ // Isso ajuda em endereços que ficam em ruas sem ponto de embarque
+ // exatamente no raio inicial.
+ const wider=baseParams
+   .replace('maxMatchingDistance=2000','maxMatchingDistance=5000')
+   .replace('maxPreTransitTime=7200','maxPreTransitTime=10800')
+   .replace('maxPostTransitTime=7200','maxPostTransitTime=10800');
+ try{
+  const r=await fetch('https://api.transitous.org/api/v6/plan?'+wider+'&realtimeMode=OFF',{headers:{'Accept':'application/json'}});
+  if(r.ok){
+   const data=await r.json();
+   const it=pickTransitItinerary(data);
+   if(it){
+    const legs=it.legs||[];
+    return {
+     seconds:Number(it.duration)||legs.reduce((s,l)=>s+(Number(l.duration)||0),0),
+     meters:legs.reduce((s,l)=>s+(Number(l.distance)||0),0),
+     legs,
+     startTime:it.startTime,
+     endTime:it.endTime,
+     transfers:Number(it.transfers)||0
+    };
+   }
+  }
+ }catch(e){console.warn('Transitous tentativa ampliada falhou',e);}
+
+ throw Error('Não foi encontrada uma viagem de transporte público com dados de rota para este trecho e horário. O sistema não vai desenhar uma linha falsa de ônibus/metrô/trem.');
 }
 function fmt(sec){let m=Math.round(sec/60);return m<60?m+' min':Math.floor(m/60)+'h '+(m%60)+' min';}
 function googleTransitUrl(origin,destination,departure){
