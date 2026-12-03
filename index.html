@@ -150,6 +150,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{t
 const $=id=>document.getElementById(id), KEY='solius_clients_v4';
 let clients=JSON.parse(localStorage.getItem(KEY)||'[]'), map, layer;
 let editingClientId=null;
+try{sessionStorage.removeItem('solius_vdo_token')}catch(e){}
 // A seleção é temporária: os cadastros permanecem salvos, mas a rota não reabre com clientes marcados.
 if(clients.some(c=>c.selected)){clients=clients.map(c=>({...c,selected:false}));localStorage.setItem(KEY,JSON.stringify(clients));}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
