@@ -119,7 +119,101 @@ tbody tr:hover td{background:rgba(28,95,138,.15)}
  .sidebar-collapsed .nav-link::after{display:none}
  .visits-summary{grid-template-columns:1fr}
 }
-</style><meta name="solius-build" content="2026-12-03-sollus-professional-v2"></head>
+
+/* Resultado de rota: mapa e endereços lado a lado no desktop */
+.route-result-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}
+.route-result-actions button{min-height:42px}
+.route-result-hint{font-size:11px;color:#8faec4}
+.route-data-source{display:none!important}
+.map-page-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.map-page-heading h3{font-size:23px;margin:0}.map-page-heading p{margin:5px 0 0;color:#9db4c8;font-size:12px}
+.map-live-badge{display:flex;align-items:center;gap:8px;border:1px solid #285575;border-radius:999px;padding:8px 12px;background:#0b2339;color:#bdeafa;font-size:9px;font-weight:850;letter-spacing:.8px;white-space:nowrap}
+.map-live-badge i{width:7px;height:7px;border-radius:50%;background:#35d5a9;box-shadow:0 0 0 4px rgba(53,213,169,.12)}
+.map-route-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:14px}
+.map-route-layout,.route-map-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,.88fr);gap:15px;align-items:stretch}
+.map-panel{padding:16px;min-width:0}
+.map-panel-heading,.address-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.map-panel-heading h3,.address-panel-heading h3{margin:0;font-size:16px}
+.map-panel-heading span,.address-panel-heading span{display:block;color:#8faec4;font-size:11px;margin-top:4px}
+.map-panel-tag{border:1px solid #2a5978;border-radius:7px;padding:5px 8px;color:#79c8e9!important;font-size:9px!important;font-weight:850;letter-spacing:.8px}
+.route-address-card{padding:18px 17px;min-width:0;display:flex;flex-direction:column;max-height:630px}
+.address-panel-heading{padding-bottom:12px;border-bottom:1px solid #25445f}
+.address-count{min-width:30px;height:30px;display:grid;place-items:center;background:#0c3a5b;border:1px solid #24668c;color:#a5e5fa;border-radius:9px;font-size:12px;font-weight:850}
+.map-route-status{font-size:11px;color:#8faec4;line-height:1.45;margin-bottom:10px}
+.map-route-status.error{color:#ff9ba4}
+#mapRouteDetails{overflow-y:auto;overflow-x:hidden;min-height:170px;padding-right:5px;scrollbar-color:#315d79 #0b2035;scrollbar-width:thin}
+#mapRouteDetails .stop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;padding:14px 5px;border-bottom:1px solid #203d57}
+#mapRouteDetails .stop:first-child{padding-top:5px}
+#mapRouteDetails .stop b{display:flex;align-items:center;gap:8px;color:#eff8ff;font-size:12px}
+#mapRouteDetails .stop .sub{margin:5px 0 0;font-size:11px;line-height:1.5;color:#a7bfd1;overflow-wrap:anywhere}
+#mapRouteDetails .stop>span{font-size:11px;font-weight:750;color:#7ed8f3;white-space:nowrap;text-align:right;padding-top:1px}
+#mapRouteDetails .transit-leg-detail{margin-top:8px}
+#map{height:570px;margin:0;border-radius:12px}
+.map-panel .sub{margin-bottom:12px}
+.map-route-meta .stat{min-width:0}
+.map-route-meta .stat strong{overflow-wrap:anywhere}
+#mapRouteDetails .note{margin:8px 0}
+@media(max-width:1120px){
+ .route-map-layout{grid-template-columns:minmax(0,1fr)}
+ .route-address-card{max-height:none}
+ #mapRouteDetails{max-height:none;overflow:visible}
+ #map{height:440px}
+}
+@media(max-width:800px){
+ main{padding:16px 12px 30px}
+ .intro h2{font-size:23px}
+ .layout{gap:12px}
+ .card{border-radius:15px}
+ .route-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .route-actions button{width:100%;min-height:44px;padding:10px 8px}
+ .route-result-actions{display:block}
+ .route-result-actions button{width:100%;min-height:46px}
+ .route-result-hint{display:block;text-align:center;margin-top:8px}
+ .map-page-heading{align-items:flex-start;flex-direction:column}
+ .map-live-badge{align-self:flex-start}
+ .map-route-meta{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .map-route-meta .stat{padding:11px 9px;border-radius:11px}
+ .map-route-meta .stat small{font-size:10px;line-height:1.25}
+ .map-route-meta .stat strong{font-size:16px}
+ .route-map-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+ .map-panel{padding:12px}
+ #map{height:360px;min-height:360px}
+ .route-address-card{padding:15px}
+ #mapRouteDetails{max-height:none;overflow:visible}
+ #mapRouteDetails .stop{padding:13px 3px;grid-template-columns:minmax(0,1fr) auto}
+ #mapRouteDetails .stop .sub{font-size:12px}
+ .clients-toolbar{align-items:stretch}
+ .clients-toolbar-actions button{min-height:42px}
+}
+@media(max-width:520px){
+ header{min-height:72px}
+ .brand-logo{width:128px;height:52px;max-width:45vw}
+ .brand-divider{height:30px}
+ .app-shell{grid-template-columns:1fr}
+ .sidebar{position:sticky;top:0;z-index:5;display:flex;flex-direction:row;align-items:center;gap:5px;padding:7px 8px;min-height:0;height:auto;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+ .sidebar::-webkit-scrollbar{display:none}
+ .sidebar-toggle{flex:0 0 38px;width:38px;height:38px;margin:0 3px 0 0}
+ .nav-link{flex:0 0 auto;padding:9px 10px;font-size:11px}
+ .nav-link .nav-label{font-size:11px}
+ main{padding:14px 10px 26px}
+ .stats{grid-template-columns:1fr 1fr;gap:8px}
+ .stat{padding:11px}
+ .stat strong{font-size:17px}
+ .route-actions{grid-template-columns:1fr}
+ .route-actions button{min-height:45px}
+ .map-route-meta{grid-template-columns:1fr 1fr}
+ .map-route-meta .stat:first-child{grid-column:1/-1}
+ #map{height:320px;min-height:320px}
+ .map-page-heading h3{font-size:20px}
+ .route-address-card{padding:13px}
+ #mapRouteDetails .stop{grid-template-columns:minmax(0,1fr);gap:6px}
+ #mapRouteDetails .stop>span{text-align:left;padding-left:2px}
+ .clients-toolbar-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ .clients-toolbar-actions button{min-width:0;padding:10px 8px;font-size:11px}
+ .secondary-export{grid-column:1/-1}
+ table{min-width:760px}
+}
+</style><meta name="solius-build" content="2026-12-03-sollus-responsive-route-v1"></head>
 <body>
 <header>
  <div class="brand">
@@ -177,7 +271,11 @@ tbody tr:hover td{background:rgba(28,95,138,.15)}
 <div class="toolbar route-actions"><button class="primary" id="routeCarBtn">🚗 Traçar rota de carro</button><button id="selectAll">Selecionar todos</button><button id="clearSel">Limpar seleção</button></div>
 <div class="stats"><div class="stat"><small>Clientes selecionados</small><strong id="count">0</strong></div><div class="stat"><small>Distância total</small><strong id="distance">—</strong></div><div class="stat"><small>Tempo estimado</small><strong id="duration">—</strong></div></div>
 <div class="status" id="status">Cadastre clientes para começar.</div>
-<div id="routeDetails" class="stops"></div>
+<div class="route-result-actions">
+ <button type="button" class="primary" id="showMapBtn">Ver mapa e endereços da rota <span aria-hidden="true">→</span></button>
+ <span class="route-result-hint">O mapa e a lista completa ficam organizados lado a lado.</span>
+</div>
+<div id="routeDetails" class="stops route-data-source" aria-hidden="true"></div>
 </section></div></section>
 <section class="app-view" id="clientsView">
 <div class="view-toolbar"><div><h3>Clientes cadastrados</h3><div class="sub">Gerencie, edite, importe e exporte sua base de clientes.</div></div></div>
@@ -209,14 +307,33 @@ tbody tr:hover td{background:rgba(28,95,138,.15)}
  <div class="card" style="padding:0;overflow:hidden"><div id="visitsList"></div></div>
 </section>
 <section class="app-view" id="mapView">
-<section class="card map-panel" id="mapPanel"><h3>Mapa com trajeto real</h3><div class="sub">Visualize o percurso calculado, a origem e a sequência de visitas. Linhas e horários de transporte público aparecem quando a fonte consultada disponibiliza esses dados.</div><div id="map"></div></section>
+ <div class="map-page-heading">
+  <div><h3>Mapa e endereços da rota</h3><p>Visualize o percurso e confira cada cliente na ordem de visita.</p></div>
+  <span class="map-live-badge"><i></i> ROTA PLANEJADA</span>
+ </div>
+ <div class="map-route-meta">
+  <div class="stat"><small>Clientes selecionados</small><strong id="mapStopCount">0</strong></div>
+  <div class="stat"><small>Distância total</small><strong id="mapDistance">—</strong></div>
+  <div class="stat"><small>Tempo estimado</small><strong id="mapDuration">—</strong></div>
+ </div>
+ <div class="route-map-layout">
+  <section class="card map-panel" id="mapPanel">
+   <div class="map-panel-heading"><div><h3>Traçado no mapa</h3><span>Origem e sequência dos destinos</span></div><span class="map-panel-tag">MAPA</span></div>
+   <div id="map"></div>
+  </section>
+  <aside class="card route-address-card">
+   <div class="address-panel-heading"><div><h3>Endereços da rota</h3><span>Ordem sugerida das visitas</span></div><span class="address-count" id="mapAddressCount">0</span></div>
+   <div id="mapRouteStatus" class="map-route-status">Calcule uma rota para visualizar os endereços aqui.</div>
+   <div id="mapRouteDetails"><div class="empty-state">Os endereços dos clientes aparecerão aqui depois de traçar a rota.</div></div>
+  </aside>
+ </div>
 </section>
 </main>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const $=id=>document.getElementById(id), KEY='solius_clients_v4';
-let clients=JSON.parse(localStorage.getItem(KEY)||'[]'), map, layer;
+let clients=JSON.parse(localStorage.getItem(KEY)||'[]'), map, layer, lastRouteBounds=null;
 let editingClientId=null;
 try{sessionStorage.removeItem('solius_vdo_token')}catch(e){}
 // A seleção é temporária: os cadastros permanecem salvos, mas a rota não reabre com clientes marcados.
@@ -747,6 +864,7 @@ async function runRoute(mode){
   }
   $('distance').textContent=(totalM/1000).toFixed(1).replace('.',',')+' km';
   $('duration').textContent=fmt(totalS)+(estimatedPublicTime?' aprox.':'');
+  lastRouteBounds=bounds;
   map.fitBounds(bounds,{padding:[35,35]});
   if(mode==='transit'){
    $('status').textContent='Consulta concluída. Linhas, paradas e horários são exibidos somente quando retornados pela fonte de transporte público.'+(estimatedPublicTime?' Os tempos indicados são aproximados.':'');
@@ -794,10 +912,32 @@ function setView(view,updateHash=true){
  $('pageTitle').textContent=VIEW_META[key].title;
  $('pageSubtitle').textContent=VIEW_META[key].subtitle;
  if(key==='visits')renderVisits();
- if(key==='map'){setTimeout(()=>map&&map.invalidateSize(),60);}
+ if(key==='map'){setTimeout(()=>{if(map){map.invalidateSize();if(lastRouteBounds?.length)map.fitBounds(lastRouteBounds,{padding:[35,35]});}},100);}
  if(updateHash&&location.hash!=='#'+(key==='planning'?'planejamento':key))history.replaceState(null,'','#'+(key==='planning'?'planejamento':key));
 }
 document.querySelectorAll('.nav-link[data-view]').forEach(link=>link.addEventListener('click',e=>{e.preventDefault();setView(link.dataset.view);}));
+
+function syncMapView(){
+ const distance=$('distance')?.textContent||'—';
+ const duration=$('duration')?.textContent||'—';
+ const count=$('count')?.textContent||'0';
+ if($('mapDistance'))$('mapDistance').textContent=distance;
+ if($('mapDuration'))$('mapDuration').textContent=duration;
+ if($('mapStopCount'))$('mapStopCount').textContent=count;
+ if($('mapAddressCount'))$('mapAddressCount').textContent=count;
+ const details=$('routeDetails')?.innerHTML||'';
+ $('mapRouteDetails').innerHTML=details.trim()?details:'<div class="empty-state">Os endereços dos clientes aparecerão aqui depois de traçar a rota.</div>';
+ const status=$('status')?.textContent||'';
+ $('mapRouteStatus').textContent=status||'Calcule uma rota para visualizar os endereços aqui.';
+ $('mapRouteStatus').className='map-route-status'+($('status')?.classList.contains('error')?' error':'');
+}
+const mapSyncObserver=new MutationObserver(syncMapView);
+['routeDetails','distance','duration','count','status'].forEach(id=>{
+ const el=$(id);if(el)mapSyncObserver.observe(el,{childList:true,subtree:true,characterData:true});
+});
+$('showMapBtn').onclick=()=>setView('map');
+syncMapView();
+
 $('visitDateFilter').onchange=renderVisits;
 $('sidebarToggle').onclick=()=>{
  const shell=document.querySelector('.app-shell');
