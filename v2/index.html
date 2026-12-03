@@ -71,8 +71,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{t
 <div id="manualWrap" class="field" hidden><label>Endereço de origem</label><input id="manualOrigin" placeholder="Rua, número, bairro, cidade/UF"></div>
 <div class="row"><div class="field"><label>Hora de saída</label><input type="time" id="departure" value="08:00"></div><div class="field"><label>Modo de transporte</label><select id="mode"><option value="car">Carro</option><option value="transit">Transporte público</option></select></div></div>
 <details class="priority-panel" open><summary>Prioridade da rota</summary><div class="priority-body"><div class="field"><label>Como deseja ordenar a rota?</label><select id="routePriority"><option value="distance">Menor distância</option><option value="schedule">Horário agendado</option></select></div>
-<div class="field" id="distanceAlertWrap"><label>Alertar quando um trecho passar de</label><div style="display:flex;align-items:center;gap:8px"><input id="distanceAlertKm" type="number" min="1" step="1" value="50" style="max-width:130px"><span class="sub" style="margin:0">km entre clientes</span></div></div>
-<div class="sub" style="margin:0">“Menor distância” otimiza o percurso. “Horário agendado” respeita a sequência dos horários informados e alerta quando um cliente criar um deslocamento muito grande, sugerindo uma alternativa mais próxima.</div></div></details>
+<div class="field" id="distanceAlertWrap"><label>Alertar quando um trecho passar de</label><div style="display:flex;align-items:center;<div class="sub" style="margin:0">“Menor distância” otimiza o percurso. “Horário agendado” respeita a sequência dos horários informados e alerta quando um cliente criar um deslocamento muito grande, sugerindo uma alternativa mais próxima.</div></div></details>
 <div class="toolbar"><button class="primary" id="routeBtn">Traçar rota</button><button type="button" id="selectAll">Selecionar todos</button><button type="button" id="clearSel">Limpar seleção</button></div>
 <div class="stats"><div class="stat"><small>Clientes selecionados</small><strong id="count">0</strong></div><div class="stat"><small>Distância total</small><strong id="distance">—</strong></div><div class="stat"><small>Tempo estimado</small><strong id="duration">—</strong></div></div>
 <div class="status" id="status">Cadastre clientes para começar.</div>
@@ -94,7 +93,7 @@ function initMap(){map=L.map('map').setView([-22.85,-43.3],10);L.tileLayer('http
 function render(preserveForm=false){
  const draft=preserveForm?{
   name:$('name')?.value||'',address:$('address')?.value||'',hours:$('hours')?.value||'',date:$('date')?.value||'',appointmentTime:$('appointmentTime')?.value||'',notes:$('notes')?.value||'',
-  origin:$('originSelect')?.value||'',manualOrigin:$('manualOrigin')?.value||'',routeDate:$('routeDate')?.value||'',departure:$('departure')?.value||'08:00',mode:$('mode')?.value||'car',priority:$('routePriority')?.value||'distance',distanceAlertKm:$('distanceAlertKm')?.value||'50'
+  origin:$('originSelect')?.value||'',manualOrigin:$('manualOrigin')?.value||'',routeDate:$('routeDate')?.value||'',departure:$('departure')?.value||'08:00',mode:$('mode')?.value||'car',priority:$('routePriority')?.value||'distance'
  }:null;
  const host=$('clients');
  $('clientBadge').textContent=clients.length+' cliente(s)';
@@ -108,7 +107,7 @@ function render(preserveForm=false){
   const set=(id,v)=>{const el=$(id);if(el)el.value=v;};
   set('name',draft.name);set('address',draft.address);set('hours',draft.hours);set('date',draft.date);set('appointmentTime',draft.appointmentTime);set('notes',draft.notes);
   if(draft.origin && [...sel.options].some(o=>o.value===draft.origin))sel.value=draft.origin;
-  set('manualOrigin',draft.manualOrigin);set('routeDate',draft.routeDate);set('departure',draft.departure);set('mode',draft.mode);set('routePriority',draft.priority);set('distanceAlertKm',draft.distanceAlertKm);
+  set('manualOrigin',draft.manualOrigin);set('routeDate',draft.routeDate);set('departure',draft.departure);set('mode',draft.mode);set('routePriority',draft.priority);
   $('manualWrap').hidden=sel.value!=='manual';
  }
 }
@@ -383,7 +382,6 @@ async function runRoute(){
       route=await carSequentialRoute(carPts);orderedTargets=routeTargets;orderedPoints=route.orderedPoints;layer.clearLayers();
       route.legs.forEach(leg=>{if(leg?.geometry)drawLine(leg.geometry,'#0878c1');});
       lineCoords=route.legs.flatMap(l=>Array.isArray(l.geometry?.coordinates)?l.geometry.coordinates:[]);
-      const threshold=Math.max(1,Number($('distanceAlertKm').value)||50),warnings=[];
       for(let wi=0;wi<routeTargets.length;wi++){
         const leg=route.legs[wi],meters=Number(leg?.distance)||0;
         if(meters/1000>=threshold){
@@ -418,7 +416,6 @@ async function runRoute(){
       const target=routeTargets[i],p=pts[targets.indexOf(target)+1],n=i+1;
       try{
         const dep=lastTransitArrival||$('departure').value||'08:00';const tr=await transitRoute(prev,p,dep,!!target.appointmentTime,target.appointmentTime);totalM+=tr.meters;totalS+=tr.seconds;if(tr.arrivalTime)lastTransitArrival=tr.arrivalTime;
-        if(priority==='schedule'&&Number(tr.meters)/1000>=Math.max(1,Number($('distanceAlertKm').value)||50)){
           let alt=null;
           const currentIndex=routeTargets.indexOf(target);
           for(let ai=currentIndex+1;ai<routeTargets.length;ai++){
