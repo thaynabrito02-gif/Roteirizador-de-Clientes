@@ -33,7 +33,7 @@ button,.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor
 .route-marker span{transform:rotate(45deg);font-size:14px;font-weight:800;color:#fff;line-height:1}
 .route-marker.origin{background:#15803d}
 .route-marker.c1{background:#e53935}.route-marker.c2{background:#fb8c00}.route-marker.c3{background:#1e88e5}.route-marker.c4{background:#8e24aa}.route-marker.c5{background:#00897b}.route-marker.c6{background:#6d4c41}.route-marker.c7{background:#3949ab}.route-marker.c8{background:#c0ca33}.route-marker.c9{background:#d81b60}.route-marker.c10{background:#546e7a}
-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}th{background:#f6f9fb;color:#607487;font-size:10px;text-transform:uppercase}
+.clients-table-wrap{width:100%;overflow-x:auto}table{min-width:860px}.actions{white-space:nowrap;display:flex;align-items:center;gap:6px}.edit-button{background:#edf6fc;color:#075b93;border:1px solid #d7eaf6}.small-action{padding:7px 10px;font-size:11px;min-height:32px}.inline-edit-input{width:100%;min-width:105px;min-height:36px;padding:7px 8px;border:1px solid #b8cbd8;border-radius:7px;background:#fff;color:#16364d;font:inherit;font-size:12px;box-sizing:border-box}.address-edit{min-width:210px}.time-edit{min-width:105px}.editing-row td{background:#f3f9fd;padding:8px 6px}.edit-extra td{background:#f8fbfd;padding:8px 12px}.edit-extra label{display:block;font-weight:700;font-size:11px;margin-bottom:5px;color:#40586a}.inline-edit-notes{width:100%;min-height:54px;padding:8px;border:1px solid #cbd9e2;border-radius:7px;resize:vertical;font:inherit;font-size:12px;box-sizing:border-box}table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}th{background:#f6f9fb;color:#607487;font-size:10px;text-transform:uppercase}
 .check{width:17px;height:17px}.stops{margin-top:14px}.stop{padding:12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.stop:last-child{border:0}.badge{display:inline-block;background:#eaf4fa;color:#075b93;padding:4px 8px;border-radius:20px;font-size:11px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.row{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}header{padding:10px 15px}.logo{width:86px;height:52px}header h1{font-size:16px}main{padding:0 12px}}
 </style><meta name="solius-build" content="2026-12-03-detrolink-v1"></head>
@@ -48,6 +48,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{t
 <div class="field"><label>Nome <span class="req">*</span></label><input id="name" required></div>
 <div class="field"><label>Endereço <span class="req">*</span></label><input id="address" required placeholder="Rua, número, bairro, cidade/UF"></div>
 <div class="row"><div class="field"><label>Horário de funcionamento</label><input id="hours" placeholder="08:00 às 18:00"></div><div class="field"><label>Data agendada</label><input id="date" type="date"></div></div>
+<div class="field"><label>Horário agendado</label><input id="appointmentTime" type="time" step="300"></div>
 <div class="field"><label>Observação</label><textarea id="notes"></textarea></div>
 <button class="primary" type="submit">Adicionar cliente</button>
 </form>
@@ -91,6 +92,9 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{t
 <script>
 const $=id=>document.getElementById(id), KEY='solius_clients_v4';
 let clients=JSON.parse(localStorage.getItem(KEY)||'[]'), map, layer;
+let editingClientId=null;
+// A seleção é temporária: os cadastros permanecem salvos, mas a rota não reabre com clientes marcados.
+if(clients.some(c=>c.selected)){clients=clients.map(c=>({...c,selected:false}));localStorage.setItem(KEY,JSON.stringify(clients));}
 let vdoToken=sessionStorage.getItem('solius_vdo_token')||'';
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function save(){localStorage.setItem(KEY,JSON.stringify(clients));render();}
@@ -98,17 +102,61 @@ function initMap(){map=L.map('map').setView([-22.85,-43.3],10);L.tileLayer('http
 function render(){
  const host=$('clients');
  $('clientBadge').textContent=clients.length+' cliente(s)';
- if(!clients.length){host.innerHTML='<p class="sub">Nenhum cliente cadastrado.</p>';}
- else host.innerHTML='<div class="toolbar"><span class="badge">'+clients.filter(c=>c.selected).length+' selecionado(s)</span></div><table><thead><tr><th></th><th>Cliente</th><th>Endereço</th><th>Funcionamento</th><th>Agendamento</th><th></th></tr></thead><tbody>'+clients.map(c=>'<tr><td><input class="check" type="checkbox" '+(c.selected?'checked':'')+' onchange="toggle('+c.id+',this.checked)"></td><td><b>'+esc(c.name)+'</b></td><td>'+esc(c.address)+'</td><td>'+esc(c.hours||'—')+'</td><td>'+esc(c.date||'—')+'</td><td><button class="danger" onclick="removeClient('+c.id+')">Excluir</button></td></tr>').join('')+'</tbody></table>';
+ if(!clients.length){
+  host.innerHTML='<p class="sub">Nenhum cliente cadastrado.</p>';
+ }else{
+  const selectedCount=clients.filter(c=>c.selected).length;
+  const rows=clients.map(c=>{
+   const id=Number(c.id);
+   if(editingClientId===c.id){
+    return '<tr class="editing-row">'+
+     '<td><input class="check" type="checkbox" '+(c.selected?'checked':'')+' onchange="toggle('+id+',this.checked)"></td>'+
+     '<td><input class="inline-edit-input" id="edit-'+id+'-name" value="'+esc(c.name)+'" aria-label="Nome"></td>'+
+     '<td><input class="inline-edit-input address-edit" id="edit-'+id+'-address" value="'+esc(c.address)+'" aria-label="Endereço"></td>'+
+     '<td><input class="inline-edit-input" id="edit-'+id+'-hours" value="'+esc(c.hours||'')+'" placeholder="08:00 às 18:00" aria-label="Funcionamento"></td>'+
+     '<td><input class="inline-edit-input" type="date" id="edit-'+id+'-date" value="'+esc(c.date||'')+'" aria-label="Data agendada"></td>'+
+     '<td><input class="inline-edit-input time-edit" type="time" step="300" id="edit-'+id+'-time" value="'+esc(c.appointmentTime||'')+'" aria-label="Horário agendado"></td>'+
+     '<td class="actions"><button class="primary small-action" onclick="saveInlineEdit('+id+')">Salvar</button><button class="small-action" onclick="cancelInlineEdit()">Cancelar</button></td>'+
+     '</tr>'+
+     '<tr class="edit-extra"><td colspan="7"><label for="edit-'+id+'-notes">Observação</label><textarea id="edit-'+id+'-notes" class="inline-edit-notes">'+esc(c.notes||'')+'</textarea></td></tr>';
+   }
+   return '<tr>'+
+    '<td><input class="check" type="checkbox" '+(c.selected?'checked':'')+' onchange="toggle('+id+',this.checked)"></td>'+
+    '<td><b>'+esc(c.name)+'</b></td>'+
+    '<td>'+esc(c.address)+'</td>'+
+    '<td>'+esc(c.hours||'—')+'</td>'+
+    '<td>'+esc(c.date||'—')+'</td>'+
+    '<td>'+esc(c.appointmentTime||'—')+'</td>'+
+    '<td class="actions"><button class="edit-button" onclick="editClient('+id+')">Editar</button><button class="danger" onclick="removeClient('+id+')">Excluir</button></td>'+
+    '</tr>';
+  }).join('');
+  host.innerHTML=(selectedCount?'<div class="toolbar"><span class="badge">'+selectedCount+' selecionado(s)</span></div>':'')+
+   '<div class="clients-table-wrap"><table><thead><tr><th></th><th>Cliente</th><th>Endereço</th><th>Funcionamento</th><th>Data</th><th>Horário</th><th>Ações</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+ }
  const sel=$('originSelect'),prev=sel.value;
  sel.innerHTML='<option value="">Selecione a origem</option>'+clients.map(c=>'<option value="'+c.id+'">'+esc(c.name)+' — '+esc(c.address)+'</option>').join('')+'<option value="manual">Outro endereço...</option>';
  if([...sel.options].some(o=>o.value===prev))sel.value=prev;
- $('manualWrap').hidden=sel.value!=='manual';$('count').textContent=clients.filter(c=>c.selected).length;
+ $('manualWrap').hidden=sel.value!=='manual';
+ $('count').textContent=clients.filter(c=>c.selected).length;
 }
+window.editClient=id=>{editingClientId=id;render();};
+window.cancelInlineEdit=()=>{editingClientId=null;render();};
+window.saveInlineEdit=id=>{
+ const get=s=>document.getElementById('edit-'+id+'-'+s);
+ const name=get('name')?.value.trim()||'',address=get('address')?.value.trim()||'';
+ if(!name||!address){alert('Nome e endereço são obrigatórios.');return;}
+ const c=clients.find(x=>Number(x.id)===Number(id));
+ if(!c)return;
+ c.name=name;c.address=address;c.hours=get('hours')?.value.trim()||'';
+ c.date=get('date')?.value||'';c.appointmentTime=get('time')?.value||'';
+ c.notes=get('notes')?.value||'';
+ editingClientId=null;localStorage.setItem(KEY,JSON.stringify(clients));render();
+};
+
 window.toggle=(id,v)=>{const c=clients.find(x=>x.id===id);if(c)c.selected=v;localStorage.setItem(KEY,JSON.stringify(clients));$('count').textContent=clients.filter(x=>x.selected).length;render();};
-window.removeClient=id=>{clients=clients.filter(c=>c.id!==id);save();};
+window.removeClient=id=>{clients=clients.filter(c=>c.id!==id);if(Number(editingClientId)===Number(id))editingClientId=null;save();};
 $('originSelect').onchange=()=>{$('manualWrap').hidden=$('originSelect').value!=='manual';};
-$('form').onsubmit=e=>{e.preventDefault();const c={id:Date.now(),name:$('name').value.trim(),address:$('address').value.trim(),hours:$('hours').value,date:$('date').value,notes:$('notes').value,selected:true};if(!c.name||!c.address)return;clients.push(c);save();$('form').reset();if(clients.length===1)$('originSelect').value=String(c.id);render();};
+$('form').onsubmit=e=>{e.preventDefault();const c={id:Date.now(),name:$('name').value.trim(),address:$('address').value.trim(),hours:$('hours').value,date:$('date').value,notes:$('notes').value,appointmentTime:$('appointmentTime').value||'',selected:false};if(!c.name||!c.address)return;clients.push(c);save();$('form').reset();if(clients.length===1)$('originSelect').value=String(c.id);render();};
 $('selectAll').onclick=()=>{clients.forEach(c=>c.selected=true);save();};
 $('clearSel').onclick=()=>{clients.forEach(c=>c.selected=false);save();};
 async function geo(q){
