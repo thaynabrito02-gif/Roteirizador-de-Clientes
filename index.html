@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Solius Tecnologia | Roteirizador de Clientes</title>
+<title>Sollus Tecnologia | Roteirizador de Clientes</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{--blue:#075b93;--blue2:#0878b9;--ink:#18354d;--muted:#6f8090;--line:#dfe7ed;--bg:#f3f7fa}
@@ -36,9 +36,81 @@ button,.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor
 .clients-table-wrap{width:100%;overflow-x:auto}table{min-width:860px}.actions{white-space:nowrap;display:flex;align-items:center;gap:6px}.edit-button{background:#edf6fc;color:#075b93;border:1px solid #d7eaf6}.small-action{padding:7px 10px;font-size:11px;min-height:32px}.inline-edit-input{width:100%;min-width:105px;min-height:36px;padding:7px 8px;border:1px solid #b8cbd8;border-radius:7px;background:#fff;color:#16364d;font:inherit;font-size:12px;box-sizing:border-box}.address-edit{min-width:210px}.time-edit{min-width:105px}.editing-row td{background:#f3f9fd;padding:8px 6px}.edit-extra td{background:#f8fbfd;padding:8px 12px}.edit-extra label{display:block;font-weight:700;font-size:11px;margin-bottom:5px;color:#40586a}.inline-edit-notes{width:100%;min-height:54px;padding:8px;border:1px solid #cbd9e2;border-radius:7px;resize:vertical;font:inherit;font-size:12px;box-sizing:border-box}table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}th{background:#f6f9fb;color:#607487;font-size:10px;text-transform:uppercase}
 .check{width:17px;height:17px}.stops{margin-top:14px}.stop{padding:12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.stop:last-child{border:0}.badge{display:inline-block;background:#eaf4fa;color:#075b93;padding:4px 8px;border-radius:20px;font-size:11px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.row{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}header{padding:10px 15px}.logo{width:86px;height:52px}header h1{font-size:16px}main{padding:0 12px}}
-</style><meta name="solius-build" content="2026-12-03-detrolink-v1"></head>
+
+:root{--blue:#075b93;--blue2:#0878b9;--cyan:#28b9d8;--ink:#112f49;--muted:#687f91;--line:#dce7ee;--bg:#edf4f8;--card:#fff;--shadow:0 12px 32px rgba(13,55,84,.075)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 8% 0%,#e4f1f8 0,transparent 32%),var(--bg);color:var(--ink);font:14px Inter,"Segoe UI",Arial,sans-serif}
+header{min-height:88px;background:linear-gradient(110deg,#063b66 0%,#075b93 60%,#0878b9 100%);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:14px clamp(16px,3vw,42px);box-shadow:0 5px 24px rgba(3,39,68,.18);border-bottom:3px solid #25b9da}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}.brand-symbol{width:52px;height:52px;flex:0 0 auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.18))}
+.brand-copy{display:flex;flex-direction:column;line-height:1}.brand-word{font-size:25px;font-weight:850;letter-spacing:-1.2px;color:#fff}.brand-word span{color:#56dff2}.brand-caption{font-size:9px;letter-spacing:3px;color:#a9eaf5;font-weight:800;margin-top:5px}
+.brand-divider{height:42px;width:1px;background:rgba(255,255,255,.25);margin:0 8px}
+.product-name{display:flex;flex-direction:column;gap:4px}.product-name strong{font-size:15px;font-weight:750}.product-name span{font-size:11px;color:#d6e8f3}
+.header-status{display:flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.09);border-radius:999px;font-size:10px;letter-spacing:.8px;font-weight:800;color:#e5f6fc}
+.header-status i{width:7px;height:7px;border-radius:50%;background:#53e0bc;box-shadow:0 0 0 4px rgba(83,224,188,.14)}
+main{max-width:1480px;margin:25px auto;padding:0 24px}
+.intro{display:flex;justify-content:space-between;align-items:end;margin-bottom:18px}.intro h2{margin:0;font-size:25px;font-weight:800;letter-spacing:-.6px;color:#123a58}.intro p{color:var(--muted);margin:6px 0 0;font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(290px,330px) minmax(0,1fr);gap:18px;align-items:stretch}
+.card{background:var(--card);border:1px solid #dce7ee;border-radius:17px;padding:22px;box-shadow:var(--shadow)}
+h3{margin:0 0 7px;font-size:17px;font-weight:800;letter-spacing:-.25px;color:#153c5a}
+.sub{color:var(--muted);font-size:12px;margin-bottom:18px;line-height:1.5}
+.field{margin:13px 0}.field label{display:block;font-size:12px;font-weight:750;margin-bottom:7px;color:#36536a}.req{color:#d33}
+input,select,textarea{width:100%;border:1px solid #cbd9e3;border-radius:10px;padding:11px 12px;font:14px Inter,"Segoe UI",Arial,sans-serif;color:var(--ink);background:#fbfdff;transition:border-color .18s,box-shadow .18s,background .18s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#1687bc;box-shadow:0 0 0 3px rgba(8,120,185,.12);background:#fff}
+textarea{min-height:82px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.departure-field{max-width:50%;margin-top:4px}
+button,.btn{border:1px solid transparent;border-radius:10px;padding:11px 15px;font-weight:750;font-size:12px;cursor:pointer;background:#edf3f7;color:#23445d;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:transform .15s,box-shadow .15s,background .15s}
+button:hover,.btn:hover{transform:translateY(-1px);box-shadow:0 5px 13px rgba(12,64,96,.1)}
+button:active,.btn:active{transform:translateY(0)}
+.primary{background:linear-gradient(110deg,#0878b9,#06649f);color:#fff;box-shadow:0 5px 12px rgba(8,120,185,.18)}
+.transit-action{background:linear-gradient(110deg,#0f8f86,#08776f);color:#fff;box-shadow:0 5px 12px rgba(15,143,134,.16)}
+.danger{background:#fff1f1;color:#a22;border-color:#f7dddd}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}
+.route-actions{padding-bottom:14px;border-bottom:1px solid #e8eff4}
+.route-actions button{min-height:42px}
+.note{background:#f3f8fb;border:1px solid #e1edf4;padding:11px;border-radius:10px;color:#536b7d;font-size:12px;line-height:1.45;margin:14px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin:16px 0}
+.stat{background:linear-gradient(145deg,#f8fbfd,#f1f6fa);border:1px solid #e0e9ef;border-radius:12px;padding:13px 14px}
+.stat small{display:block;color:#718496;font-size:11px;font-weight:650}.stat strong{display:block;font-size:20px;margin-top:5px;font-weight:800;color:#123d5c}
+#map{height:490px;border-radius:14px;border:1px solid #d6e3ec;margin-top:13px;box-shadow:inset 0 1px 2px rgba(15,58,83,.04)}
+.status{font-size:12px;color:#63788a;min-height:18px;margin:8px 0}.error{color:#ad3030}
+.clients-panel{padding:0;overflow:hidden}
+.clients-panel summary{list-style:none;cursor:pointer;padding:19px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:800;font-size:16px;color:#153c5a}
+.clients-panel summary::-webkit-details-marker{display:none}.clients-panel summary:after{content:'⌄';font-size:18px;color:#5f7383;transition:transform .2s}.clients-panel[open] summary:after{transform:rotate(180deg)}
+.clients-panel .clients-body{padding:0 22px 22px}.clients-panel .client-title-wrap{display:flex;align-items:center;gap:10px}
+.transit-leg-detail{margin-top:7px;padding:8px 10px;background:#f3f8fb;border-left:3px solid #1683b8;border-radius:7px;font-size:12px;line-height:1.4}.transit-leg-detail span{color:#536575}.transit-note{display:block;margin-top:4px;font-size:11px;color:#64798a}
+.transit-line-label{background:#fff;border:2px solid #147db5;border-radius:999px;padding:4px 8px;font:700 12px/1.1 Arial,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.2);color:#123;pointer-events:none}
+.transit-stop-label{font-weight:700}
+.route-marker{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 3px 9px rgba(16,51,78,.28)}
+.route-marker span{transform:rotate(45deg);font-size:14px;font-weight:800;color:#fff;line-height:1}
+.route-marker.origin{background:#15803d}.route-marker.c1{background:#e53935}.route-marker.c2{background:#fb8c00}.route-marker.c3{background:#1e88e5}.route-marker.c4{background:#8e24aa}.route-marker.c5{background:#00897b}.route-marker.c6{background:#6d4c41}.route-marker.c7{background:#3949ab}.route-marker.c8{background:#c0ca33}.route-marker.c9{background:#d81b60}.route-marker.c10{background:#546e7a}
+.clients-table-wrap{width:100%;overflow-x:auto}table{min-width:860px}.actions{white-space:nowrap;display:flex;align-items:center;gap:6px}.edit-button{background:#edf6fc;color:#075b93;border:1px solid #d7eaf6}
+.small-action{padding:7px 10px;font-size:11px;min-height:32px}.inline-edit-input{width:100%;min-width:105px;min-height:36px;padding:7px 8px;border:1px solid #b8cbd8;border-radius:7px;background:#fff;color:#16364d;font:inherit;font-size:12px;box-sizing:border-box}
+.address-edit{min-width:210px}.time-edit{min-width:105px}.editing-row td{background:#f3f9fd;padding:8px 6px}.edit-extra td{background:#f8fbfd;padding:8px 12px}.edit-extra label{display:block;font-weight:700;font-size:11px;margin-bottom:5px;color:#40586a}
+.inline-edit-notes{width:100%;min-height:54px;padding:8px;border:1px solid #cbd9e2;border-radius:7px;resize:vertical;font:inherit;font-size:12px;box-sizing:border-box}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}th{background:#f5f9fb;color:#61788b;font-size:10px;text-transform:uppercase;letter-spacing:.4px}
+.check{width:17px;height:17px;accent-color:#0878b9}.stops{margin-top:14px}.stop{padding:13px 4px;border-bottom:1px solid #e6eef3;display:flex;justify-content:space-between;gap:12px}.stop:last-child{border:0}
+.badge{display:inline-block;background:#eaf4fa;color:#075b93;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:750}
+@media(max-width:1050px){.layout{grid-template-columns:minmax(250px,310px) minmax(0,1fr)}.row{grid-template-columns:1fr}.departure-field{max-width:100%}}
+@media(max-width:760px){header{align-items:flex-start;gap:12px;padding:12px 15px}.brand{gap:9px;flex-wrap:wrap}.brand-symbol{width:44px;height:44px}.brand-divider{height:34px;margin:0 2px}.brand-word{font-size:21px}.product-name{display:none}.header-status{font-size:9px;padding:7px 9px}main{padding:0 12px;margin:18px auto}.layout{grid-template-columns:1fr}.row{grid-template-columns:1fr}.departure-field{max-width:100%}.stats{grid-template-columns:1fr 1fr}.route-actions button{flex:1 1 45%}#map{height:380px}.card{padding:18px}.clients-panel{padding:0}}
+@media(max-width:430px){.header-status{display:none}.stats{grid-template-columns:1fr}.intro{align-items:flex-start;gap:10px;flex-direction:column}}
+</style><meta name="solius-build" content="2026-12-03-sollus-professional-v1"></head>
 <body>
-<header><div class="brand"><img class="logo" src="solius-logo.png" onerror="this.style.display='none'"><div><h1>Roteirizador de Clientes</h1><p>Solius Tecnologia · Cadastro, agenda e organização de visitas</p></div></div><span>ROTEIRIZAÇÃO</span></header>
+<header>
+ <div class="brand">
+  <svg class="brand-symbol" viewBox="0 0 56 56" role="img" aria-label="Símbolo Sollus">
+   <defs><linearGradient id="brandGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4be0f2"/><stop offset="1" stop-color="#11a8d1"/></linearGradient></defs>
+   <rect x="1" y="1" width="54" height="54" rx="15" fill="#073d68"/>
+   <path d="M39 14c-4-4-12-5-18-2-7 3-10 11-5 16 3 3 8 4 13 5 5 1 9 3 8 7-1 6-9 8-16 5-3-1-6-3-8-5" fill="none" stroke="url(#brandGradient)" stroke-width="5.5" stroke-linecap="round"/>
+   <path d="M39 10l5 1-1 5" fill="none" stroke="#9df3fa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+   <circle cx="43" cy="9" r="3" fill="#9df3fa"/>
+  </svg>
+  <div class="brand-copy"><div class="brand-word">Sollus<span>.</span></div><div class="brand-caption">TECNOLOGIA</div></div>
+  <div class="brand-divider"></div>
+  <div class="product-name"><strong>Roteirizador de Clientes</strong><span>Cadastro, agenda e organização de visitas</span></div>
+ </div>
+ <span class="header-status"><i></i> PLANEJAMENTO DE VISITAS</span>
+</header>
 <main>
 <div class="intro"><div><h2>Roteirizador</h2><p>Cadastre clientes, selecione visitas e compare os trajetos.</p></div><span class="badge">Sistema de visitas</span></div>
 <div class="layout">
@@ -71,7 +143,7 @@ button,.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor
 <summary><span class="client-title-wrap">Clientes cadastrados <span class="badge" id="clientBadge">0 cliente(s)</span></span></summary>
 <div class="clients-body"><div id="clients"><p class="sub">Nenhum cliente cadastrado.</p></div></div>
 </details>
-<section class="card" style="margin-top:18px"><h3>Mapa com trajeto real</h3><div class="sub">O mapa desenha os trechos reais retornados pelo Vá de Ônibus/Semove (linhas intermunicipais), além de caminhada, ônibus, trem e metrô das fontes públicas gerais. Os horários oficiais de partida são consultados no DETRO.</div><div id="map"></div></section>
+<section class="card" style="margin-top:18px"><h3>Mapa com trajeto real</h3><div class="sub">Visualize o percurso calculado, a origem e a sequência de visitas. Linhas e horários de transporte público aparecem quando a fonte consultada disponibiliza esses dados.</div><div id="map"></div></section>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
