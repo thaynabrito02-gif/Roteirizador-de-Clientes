@@ -337,7 +337,7 @@ async function runRoute(){
     const legs=route.legs||route.orderedLegs||[];
     $('routeDetails').innerHTML=orderedTargets.map((cc,i)=>{const leg=legs[i],sec=Number(leg?.duration)||0,meters=Number(leg?.distance)||0;return '<div class="stop"><div><b>'+(i+1)+'. '+esc(cc.name)+'</b><div class="sub">'+esc(cc.address)+(cc.appointmentTime?' · Agendado: '+esc(cc.appointmentTime):'')+'</div></div><span>'+fmt(sec)+(meters?' · '+(meters/1000).toFixed(1).replace('.',',')+' km':'')+'</span></div>';}).join('');
   }else{
-    let prev=pts[0],prevTarget=null,routeHtml='',transitFallback=false,lastTransitArrival=null;
+    let prev=pts[0],prevTarget=null,routeHtml='',lastTransitArrival=null;
     L.marker([prev.lat,prev.lon],{icon:markerIcon(0,'origin')})
       .bindPopup('<b>Origem</b><br>'+esc(originText))
       .addTo(layer);
@@ -386,7 +386,7 @@ async function runRoute(){
       }
       prev=p;prevTarget=target;
     }if(transitFallback){
-      $('status').textContent='Alguns trechos não foram encontrados no serviço gratuito. Os pontos foram localizados e há um botão para abrir cada trecho no Google Maps em modo transporte público.';
+      $('status').textContent='Alguns trechos não foram encontrados no transporte público. O sistema desenhou automaticamente uma alternativa viária no mapa.';
       $('status').className='status';
     }
     $('routeDetails').innerHTML=routeHtml;
