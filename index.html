@@ -80,7 +80,34 @@ $('originSelect').onchange=()=>{$('manualWrap').hidden=$('originSelect').value!=
 $('form').onsubmit=e=>{e.preventDefault();const c={id:Date.now(),name:$('name').value.trim(),address:$('address').value.trim(),hours:$('hours').value,date:$('date').value,notes:$('notes').value,selected:true};if(!c.name||!c.address)return;clients.push(c);save();$('form').reset();if(clients.length===1)$('originSelect').value=String(c.id);render();};
 $('selectAll').onclick=()=>{clients.forEach(c=>c.selected=true);save();};
 $('clearSel').onclick=()=>{clients.forEach(c=>c.selected=false);save();};
-function geo(q){return fetch('https://photon.komoot.io/api/?limit=5&lang=default&osm_tag=&q='+encodeURIComponent(q+', Brasil')).then(r=>{if(!r.ok)throw Error('Busca de endereço retornou HTTP '+r.status);return r.json()}).then(j=>{const f=(j.features||[]).find(x=>{const p=x.properties||{};return /brazil|brasil/i.test([p.country,p.countrycode].join(' '))});const x=f||(j.features||[])[0];if(!x)throw Error('Endereço não localizado no Brasil: '+q);return {lat:x.geometry.coordinates[1],lon:x.geometry.coordinates[0],label:x.properties.name||q};});}
+async function geo(q){
+ const query=String(q||'').trim();
+ if(!query)throw Error('Endereço vazio.');
+ const qs=[
+  'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=br&q='+encodeURIComponent(query+', Brasil'),
+  'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&q='+encodeURIComponent(query+', Brasil')
+ ];
+ let last=null;
+ for(const u of qs){
+  try{
+   const r=await fetch(u,{headers:{'Accept':'application/json'}});
+   if(!r.ok){last=Error('Busca de endereço HTTP '+r.status);continue;}
+   const j=await r.json();
+   const x=(j||[]).find(v=>String(v?.address?.country_code||'').toLowerCase()==='br')||(j||[])[0];
+   if(x?.lat&&x?.lon)return {lat:Number(x.lat),lon:Number(x.lon),label:x.display_name||query};
+  }catch(e){last=e;}
+ }
+ // Fallback Photon: sem lang=pt e sem osm_tag vazio, que podem causar HTTP 400.
+ try{
+  const u='https://photon.komoot.io/api/?limit=5&q='+encodeURIComponent(query+', Brasil');
+  const r=await fetch(u,{headers:{'Accept':'application/json'}});
+  if(!r.ok)throw Error('Busca alternativa de endereço HTTP '+r.status);
+  const j=await r.json();
+  const x=(j.features||[]).find(v=>/brasil|brazil/i.test([v?.properties?.country,v?.properties?.countrycode].join(' ')))||(j.features||[])[0];
+  if(x?.geometry?.coordinates)return {lat:Number(x.geometry.coordinates[1]),lon:Number(x.geometry.coordinates[0]),label:x.properties?.name||query};
+ }catch(e){last=e;}
+ throw Error('Não consegui localizar este endereço: '+query+'. Confira rua, número, bairro e cidade. '+(last?.message||''));
+}
 async function carRoute(coords){
  const coord=coords.map(p=>p.lon+','+p.lat).join(';');
  const urls=[
