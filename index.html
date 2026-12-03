@@ -116,7 +116,7 @@ tbody tr:hover td{background:rgba(28,95,138,.15)}
  <div class="sidebar-footer"><span class="sidebar-dot"></span> Sollus Tecnologia</div>
 </aside>
 <main>
-<div class="intro"><div><div><h2>Roteirizador</h2><p>Cadastre clientes, selecione visitas e compare os trajetos.</p></div><span class="badge">Sistema de visitas</span></div>
+<div class="intro"><div><h2>Roteirizador</h2><p>Cadastre clientes, selecione visitas e compare os trajetos.</p></div><span class="badge">Sistema de visitas</span></div>
 <div class="layout" id="planning">
 <section class="card">
 <h3>Cadastro de cliente</h3><div class="sub">Nome e endereço são obrigatórios.</div>
@@ -214,7 +214,7 @@ function render(){
 }
 
 function downloadClientFile(content,filename,mime){
- const blob=new Blob(['\\ufeff',content],{type:mime});
+ const blob=new Blob(['\ufeff',content],{type:mime});
  const url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -227,7 +227,7 @@ window.exportClientsCsv=()=>{
  const headers=['Nome','Endereço','Horário de funcionamento','Data agendada','Horário agendado','Observação'];
  const keys=['name','address','hours','date','appointmentTime','notes'];
  const lines=[headers.map(csvEscape).join(';'),...clients.map(c=>keys.map(k=>csvEscape(c[k]||'')).join(';'))];
- downloadClientFile(lines.join('\\r\\n'),'Sollus_clientes_'+new Date().toISOString().slice(0,10)+'.csv','text/csv;charset=utf-8');
+ downloadClientFile(lines.join('\r\n'),'Sollus_clientes_'+new Date().toISOString().slice(0,10)+'.csv','text/csv;charset=utf-8');
  $('importStatus').textContent='Arquivo CSV exportado. Você pode abrir e editar no Excel.';
  $('importStatus').className='import-status success';
 };
@@ -238,7 +238,7 @@ window.exportClientsJson=()=>{
  $('importStatus').className='import-status success';
 };
 function detectCsvDelimiter(line){
- const choices=[';',',','\\t'];let best=';',bestCount=-1;
+ const choices=[';',',','\t'];let best=';',bestCount=-1;
  for(const d of choices){let quoted=false,count=0;for(let i=0;i<line.length;i++){if(line[i]==='"'){if(quoted&&line[i+1]==='"'){i++;continue;}quoted=!quoted;}else if(line[i]===d&&!quoted)count++;}if(count>bestCount){best=d;bestCount=count;}}
  return best;
 }
@@ -248,16 +248,16 @@ function parseCsvRows(text,delimiter){
   const ch=text[i];
   if(ch==='"'){if(quoted&&text[i+1]==='"'){field+='"';i++;}else quoted=!quoted;}
   else if(ch===delimiter&&!quoted){row.push(field);field='';}
-  else if((ch==='\\n'||ch==='\\r')&&!quoted){if(ch==='\\r'&&text[i+1]==='\\n')i++;row.push(field);if(row.some(v=>String(v).trim()!==''))rows.push(row);row=[];field='';}
+  else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(field);if(row.some(v=>String(v).trim()!==''))rows.push(row);row=[];field='';}
   else field+=ch;
  }
  row.push(field);if(row.some(v=>String(v).trim()!==''))rows.push(row);
  return rows;
 }
-function normalizeColumn(s){return String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+function normalizeColumn(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
 function importClientRecords(records){
  if(!Array.isArray(records))throw Error('O arquivo não contém uma lista de clientes válida.');
- const normalize=s=>String(s||'').trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
+ const normalize=s=>String(s||'').trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const existing=new Set(clients.map(c=>normalize(c.name)+'|'+normalize(c.address)));
  let added=0,duplicates=0,invalid=0;
  records.forEach((raw,i)=>{
@@ -282,7 +282,7 @@ window.importClientsFile=async file=>{
    const parsed=JSON.parse(text),records=Array.isArray(parsed)?parsed:parsed.clients;
    importClientRecords(records);
   }else{
-   const clean=text.replace(/^\\uFEFF/,'').trim();
+   const clean=text.replace(/^\uFEFF/,'').trim();
    const rows=parseCsvRows(clean,detectCsvDelimiter(clean.split(/\\r?\\n/,1)[0]||''));
    if(!rows.length)throw Error('O CSV está vazio.');
    const head=rows[0].map(normalizeColumn);
