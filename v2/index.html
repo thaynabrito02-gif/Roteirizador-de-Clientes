@@ -16,6 +16,10 @@ h3{margin:0 0 7px;font-size:17px}.sub{color:var(--muted);font-size:12px;margin-b
 .field{margin:12px 0}.field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}.req{color:#d33}
 input,select,textarea{width:100%;border:1px solid #cbd7e0;border-radius:10px;padding:11px 12px;font:14px inherit;color:var(--ink);background:#fff}textarea{min-height:76px;resize:vertical}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{grid-template-columns:1fr 1fr}.row3 .field:last-child{grid-column:1/-1}.form-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}.editing{background:#f8fbfd;border-radius:12px;padding:10px;margin:-10px}.editing .form-actions{margin-top:4px}.priority-panel{margin:10px 0 14px;border:1px solid var(--line);border-radius:12px;background:#f8fafc}.priority-panel summary{cursor:pointer;padding:12px 14px;font-weight:700;list-style:none}.priority-panel summary::-webkit-details-marker{display:none}.priority-body{padding:0 14px 14px}.edit-btn{background:#eef7ff;color:#075b93}.edit-btn:hover{background:#dcefff}
+.inline-input{width:100%;min-width:90px;padding:8px 9px;border:1px solid #b9cddd;border-radius:8px;font:12px inherit;color:var(--ink);background:#fff}
+.inline-input:focus{outline:2px solid #0878b933;border-color:#0878b9}
+.inline-actions{display:flex;gap:6px;white-space:nowrap}.inline-save{background:#e8f7ee;color:#16733d}.inline-cancel{background:#f1f4f6;color:#536b7d}
+.editing-row td{background:#f8fbfd}.editing-row .inline-input{box-shadow:0 1px 3px #18354d10}
 button,.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer;background:#edf3f7;color:var(--ink);text-decoration:none;display:inline-block}
 .primary{background:var(--blue2);color:#fff}.danger{background:#fff0f0;color:#a22}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .note{background:#f1f7fb;border:1px solid #dfedf5;padding:11px;border-radius:10px;color:#536b7d;font-size:12px;line-height:1.45;margin:14px 0}
@@ -84,12 +88,33 @@ function render(){
  const host=$('clients');
  $('clientBadge').textContent=clients.length+' cliente(s)';
  if(!clients.length){host.innerHTML='<p class="sub">Nenhum cliente cadastrado.</p>';}
- else host.innerHTML='<div class="toolbar"><span class="badge">'+clients.filter(c=>c.selected).length+' selecionado(s)</span></div><table><thead><tr><th></th><th>Cliente</th><th>Endereço</th><th>Funcionamento</th><th>Data</th><th>Horário</th><th>Ações</th></tr></thead><tbody>'+clients.map(c=>'<tr><td><input class="check" type="checkbox" '+(c.selected?'checked':'')+' onchange="toggle('+c.id+',this.checked)"></td><td><b>'+esc(c.name)+'</b></td><td>'+esc(c.address)+'</td><td>'+esc(c.hours||'—')+'</td><td>'+esc(c.date||'—')+'</td><td>'+esc(c.appointmentTime||'—')+'</td><td><button class="edit-btn" onclick="editClient('+c.id+')">Editar</button> <button class="danger" onclick="removeClient('+c.id+')">Excluir</button></td></tr>').join('')+'</tbody></table>';
+ else host.innerHTML='<div class="toolbar"><span class="badge">'+clients.filter(c=>c.selected).length+' selecionado(s)</span></div><table><thead><tr><th></th><th>Cliente</th><th>Endereço</th><th>Funcionamento</th><th>Data</th><th>Horário</th><th>Ações</th></tr></thead><tbody>'+clients.map(c=>'<tr id="client-row-'+c.id+'"><td><input class="check" type="checkbox" '+(c.selected?'checked':'')+' onchange="toggle('+c.id+',this.checked)"></td><td><b>'+esc(c.name)+'</b></td><td>'+esc(c.address)+'</td><td>'+esc(c.hours||'—')+'</td><td>'+esc(c.date||'—')+'</td><td>'+esc(c.appointmentTime||'—')+'</td><td><button class="edit-btn" onclick="inlineEdit('+c.id+')">Editar</button> <button class="danger" onclick="removeClient('+c.id+')">Excluir</button></td></tr>').join('')+'</tbody></table>';
  const sel=$('originSelect'),prev=sel.value;
  sel.innerHTML='<option value="">Selecione a origem</option>'+clients.map(c=>'<option value="'+c.id+'">'+esc(c.name)+' — '+esc(c.address)+'</option>').join('')+'<option value="manual">Outro endereço...</option>';
  if([...sel.options].some(o=>o.value===prev))sel.value=prev;
  $('manualWrap').hidden=sel.value!=='manual';$('count').textContent=clients.filter(c=>c.selected).length;
 }
+window.inlineEdit=id=>{
+ const c=clients.find(x=>x.id===id);if(!c)return;
+ const tr=$('client-row-'+id);if(!tr)return;
+ tr.classList.add('editing-row');
+ tr.innerHTML='<td><input class="check" type="checkbox" '+(c.selected?'checked':'')+' onchange="toggle('+id+',this.checked)"></td>'+
+ '<td><input class="inline-input" id="ie-name-'+id+'" value="'+esc(c.name)+'"></td>'+
+ '<td><input class="inline-input" id="ie-address-'+id+'" value="'+esc(c.address)+'"></td>'+
+ '<td><input class="inline-input" id="ie-hours-'+id+'" value="'+esc(c.hours||'')+'" placeholder="08:00 às 18:00"></td>'+
+ '<td><input class="inline-input" id="ie-date-'+id+'" type="date" value="'+esc(c.date||'')+'"></td>'+
+ '<td><input class="inline-input" id="ie-time-'+id+'" type="time" value="'+esc(c.appointmentTime||'')+'"></td>'+
+ '<td><div class="inline-actions"><button class="inline-save" onclick="inlineSave('+id+')">Salvar</button><button class="inline-cancel" onclick="inlineCancel()">Cancelar</button></div></td>';
+ $('ie-name-'+id).focus();
+};
+window.inlineSave=id=>{
+ const c=clients.find(x=>x.id===id);if(!c)return;
+ const name=$('ie-name-'+id).value.trim(),address=$('ie-address-'+id).value.trim();
+ if(!name||!address){alert('Nome e endereço são obrigatórios.');return;}
+ c.name=name;c.address=address;c.hours=$('ie-hours-'+id).value.trim();c.date=$('ie-date-'+id).value;c.appointmentTime=$('ie-time-'+id).value;
+ save();$('status').textContent='Cliente atualizado.';
+};
+window.inlineCancel=()=>render();
 window.toggle=(id,v)=>{const c=clients.find(x=>x.id===id);if(c)c.selected=v;localStorage.setItem(KEY,JSON.stringify(clients));$('count').textContent=clients.filter(x=>x.selected).length;render();};
 window.removeClient=id=>{clients=clients.filter(c=>c.id!==id);save();};
 $('originSelect').onchange=()=>{$('manualWrap').hidden=$('originSelect').value!=='manual';};
