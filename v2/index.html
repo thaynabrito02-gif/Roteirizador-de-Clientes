@@ -70,8 +70,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{t
 </div>
 <div id="manualWrap" class="field" hidden><label>Endereço de origem</label><input id="manualOrigin" placeholder="Rua, número, bairro, cidade/UF"></div>
 <div class="row"><div class="field"><label>Hora de saída</label><input type="time" id="departure" value="08:00"></div><div class="field"><label>Modo de transporte</label><select id="mode"><option value="car">Carro</option><option value="transit">Transporte público</option></select></div></div>
-<details class="priority-panel" open><summary>Prioridade da rota</summary><div class="priority-body"><div class="field"><label>Como deseja ordenar a rota?</label><select id="routePriority"><option value="distance">Menor distância</option><option value="schedule">Horário agendado</option></select></div>
-<div class="field" id="distanceAlertWrap"><label>Alertar quando um trecho passar de</label><div style="display:flex;align-items:center;<div class="sub" style="margin:0">“Menor distância” otimiza o percurso. “Horário agendado” respeita a sequência dos horários informados e alerta quando um cliente criar um deslocamento muito grande, sugerindo uma alternativa mais próxima.</div></div></details>
+<details class="priority-panel" open><summary>Prioridade da rota</summary><div class="priority-body"><div class="field"><label>Como deseja ordenar a rota?</label><select id="routePriority"><option value="distance">Menor distância</option><option value="schedule">Horário agendado</option></select></div><div class="sub" style="margin:0">“Menor distância” otimiza o percurso. “Horário agendado” respeita a sequência dos horários informados nos clientes.</div></div></details>
 <div class="toolbar"><button class="primary" id="routeBtn">Traçar rota</button><button type="button" id="selectAll">Selecionar todos</button><button type="button" id="clearSel">Limpar seleção</button></div>
 <div class="stats"><div class="stat"><small>Clientes selecionados</small><strong id="count">0</strong></div><div class="stat"><small>Distância total</small><strong id="distance">—</strong></div><div class="stat"><small>Tempo estimado</small><strong id="duration">—</strong></div></div>
 <div class="status" id="status">Cadastre clientes para começar.</div>
@@ -253,57 +252,20 @@ async function carRoute(coords){
   throw last||Error('Serviços de carro indisponíveis');
  }
 async function transitRoute(from,to,departureTime='08:00',arriveBy=false,scheduledTime=null){
- // MOTIS 2 / Transitous. We use a generous walking radius and search window
- // because the closest public-transport stop can be some distance from the
- // exact customer address, especially outside the capital.
- const d=$('routeDate').value||new Date().toISOString().slice(0,10);
- const t=scheduledTime||departureTime||'08:00';
- const dt=new Date(d+'T'+t+':00-03:00');
- const when=encodeURIComponent(dt.toISOString());
-
- const attempts=[
-   {searchWindow:43200,maxPre:7200,maxPost:7200},
-   {searchWindow:86400,maxPre:7200,maxPost:7200}
- ];
- let lastError=null;
- for(const a of attempts){
-   try{
-    const params=new URLSearchParams({
-      fromPlace:from.lat+','+from.lon,
-      toPlace:to.lat+','+to.lon,
-      radius:'2500',
-      time:decodeURIComponent(when),
-      arriveBy:arriveBy?'true':'false',
-      searchWindow:String(a.searchWindow),
-      maxPreTransitTime:String(a.maxPre),
-      maxPostTransitTime:String(a.maxPost),
-      maxTransfers:'8',
-      transitModes:'BUS,SUBURBAN,SUBWAY,TRAM,RAIL,FERRY',
-      directModes:'WALK',
-      preTransitModes:'WALK',
-      postTransitModes:'WALK',
-      fastestDirectFactor:'100',
-      numItineraries:'5'
-    });
-    const u='https://api.transitous.org/api/v6/plan?'+params.toString();
-    const r=await fetch(u,{headers:{'Accept':'application/json'}});
-    const body=await r.text();
-    if(!r.ok)throw Error('Transporte público HTTP '+r.status+': '+body.slice(0,240));
-    const j=JSON.parse(body);
-    const its=j.itineraries||j.plan?.itineraries||[];
-    const it=its[0];
-    if(!it)throw Error('Nenhuma viagem encontrada nesta janela.');
-    const legs=it.legs||[];
-    if(!legs.length)throw Error('O serviço não retornou os trechos da viagem.');
-    return {
-      seconds:Number(it.duration)||legs.reduce((sum,l)=>sum+(Number(l.duration)||0),0),
-      meters:legs.reduce((sum,l)=>sum+(Number(l.distance)||0),0),
-      legs,
-      itinerary:it,arrivalTime:it.endTime?new Date(Number(it.endTime)).toISOString().slice(11,16):(it.end_time?new Date(Number(it.end_time)).toISOString().slice(11,16):null)
-    };
-   }catch(e){lastError=e;}
+ const d=$('routeDate').value||new Date().toISOString().slice(0,10),t=scheduledTime||departureTime||'08:00';
+ const localDateTime=d+'T'+t+':00-03:00'; let lastError=null;
+ for(const searchWindow of [7200,21600]){
+  try{
+   const params=new URLSearchParams({fromPlace:from.lat+','+from.lon,toPlace:to.lat+','+to.lon,radius:'4000',time:localDateTime,arriveBy:arriveBy?'true':'false',searchWindow:String(searchWindow),maxPreTransitTime:'1800',maxPostTransitTime:'1800',maxTransfers:'8',transitModes:'TRANSIT',preTransitModes:'WALK',postTransitModes:'WALK',directModes:'WALK',fastestDirectFactor:'20',detailedLegs:'true',detailedTransfers:'true',useRoutedTransfers:'true',timetableView:'true',numItineraries:'5',language:'pt-BR'});
+   const r=await fetch('https://api.transitous.org/api/v6/plan?'+params.toString(),{headers:{'Accept':'application/json','Referer':location.href}});
+   const body=await r.text(); if(!r.ok)throw Error('Transporte público HTTP '+r.status+': '+body.slice(0,240));
+   const j=JSON.parse(body),it=(j.itineraries||[])[0]; if(!it)throw Error('Nenhuma viagem encontrada nesta janela.');
+   const legs=it.legs||[]; if(!legs.length)throw Error('O serviço não retornou os trechos da viagem.');
+   const endTime=it.endTime||it.end_time;
+   return {seconds:Number(it.duration)||legs.reduce((sum,l)=>sum+(Number(l.duration)||0),0),meters:legs.reduce((sum,l)=>sum+(Number(l.distance)||0),0),legs,itinerary:it,arrivalTime:endTime?new Date(Number(endTime)).toISOString().slice(11,16):null};
+  }catch(e){lastError=e;}
  }
- throw Object.assign(new Error('Não foi encontrada uma viagem de transporte público no serviço gratuito para este trecho.'),{code:'TRANSIT_UNAVAILABLE'});
+ throw Object.assign(new Error('Não foi encontrada uma viagem de transporte público no serviço gratuito para este trecho.'),{code:'TRANSIT_UNAVAILABLE',cause:lastError});
 }
 function fmt(sec){let m=Math.round(sec/60);return m<60?m+' min':Math.floor(m/60)+'h '+(m%60)+' min';}
 function parseTimeMinutes(v){if(!v)return null;const m=String(v).match(/^(\d{1,2}):(\d{2})$/);return m?Number(m[1])*60+Number(m[2]):null;}
@@ -337,26 +299,6 @@ function haversineKm(a,b){
  const x=Math.sin(dLat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLon/2)**2;
  return 2*R*Math.asin(Math.sqrt(x));
 }
-function renderRouteWarning(item){
- const alt=item.alternative;
- return '<div class="route-warning" id="route-warning-'+item.client.id+'">'+
- '<div class="warning-title">⚠️ Deslocamento grande por causa do horário agendado</div>'+
- '<div class="warning-main"><strong>'+esc(item.client.name)+'</strong> exige cerca de <strong>'+item.distanceKm.toFixed(1).replace('.',',')+' km</strong> desde <strong>'+esc(item.previousName)+'</strong>.'+
- (item.client.appointmentTime?' O horário agendado é <strong>'+esc(item.client.appointmentTime)+'</strong>.':'')+
- '</div>'+
- (alt?'<div class="warning-alt"><strong>Alternativa melhor:</strong> <b>'+esc(alt.client.name)+'</b>, a aproximadamente <strong>'+alt.distanceKm.toFixed(1).replace('.',',')+' km</strong> do ponto anterior.'+(alt.client.appointmentTime?' Horário: <strong>'+esc(alt.client.appointmentTime)+'</strong>.':'')+'</div>':'<div class="warning-alt">Não encontrei outro cliente selecionado mais próximo desse ponto.</div>')+
- '<div class="warning-actions"><button class="ignore-btn" onclick="ignoreScheduledClient('+item.client.id+')">Desconsiderar este cliente</button><button class="keep-btn" onclick="document.getElementById(\'route-warning-'+item.client.id+'\').remove()">Manter na rota</button></div></div>';
-}
-function showScheduleWarnings(items){
- const host=$('routeWarnings');host.innerHTML='';
- items.forEach(item=>host.insertAdjacentHTML('beforeend',renderRouteWarning(item)));
-}
-window.ignoreScheduledClient=id=>{
- const c=clients.find(x=>x.id===id);if(!c)return;
- c.selected=false;save();
- $('status').textContent='Cliente desconsiderado. Recalculando a rota sem ele...';
- setTimeout(runRoute,50);
-};
 async function runRoute(){
  const chosen=clients.filter(c=>c.selected);
  if(!chosen.length){$('status').textContent='Marque ao menos um cliente na tabela.';$('status').className='status error';return;}
@@ -384,18 +326,8 @@ async function runRoute(){
       lineCoords=route.legs.flatMap(l=>Array.isArray(l.geometry?.coordinates)?l.geometry.coordinates:[]);
       for(let wi=0;wi<routeTargets.length;wi++){
         const leg=route.legs[wi],meters=Number(leg?.distance)||0;
-        if(meters/1000>=threshold){
-          const prevPoint=orderedPoints[wi], current=routeTargets[wi];
-          let alt=null;
-          for(let ai=wi+1;ai<routeTargets.length;ai++){
-            const candidate=routeTargets[ai],cp=orderedPoints[ai+1],d=haversineKm(prevPoint,cp);
-            if(!alt||d<alt.distanceKm)alt={client:candidate,distanceKm:d};
-          }
-          warnings.push({client:current,distanceKm:meters/1000,previousName:wi===0?(originClient?.name||'Origem'):routeTargets[wi-1].name,alternative:alt});
-        }
-      }
-      showScheduleWarnings(warnings);
-    }else{
+        
+      }}else{
       route=await carRoute([origin,...targets.map(c=>pts[targets.indexOf(c)+1])]);
       orderedTargets=(route.orderedNames||[]).slice(1).map(idx=>targets[idx-1]).filter(Boolean);orderedPoints=route.orderedPoints||carPts;lineCoords=route.geometry?.coordinates||[];drawLine(route.geometry,'#0878c1');
     }
@@ -405,7 +337,7 @@ async function runRoute(){
     const legs=route.legs||route.orderedLegs||[];
     $('routeDetails').innerHTML=orderedTargets.map((cc,i)=>{const leg=legs[i],sec=Number(leg?.duration)||0,meters=Number(leg?.distance)||0;return '<div class="stop"><div><b>'+(i+1)+'. '+esc(cc.name)+'</b><div class="sub">'+esc(cc.address)+(cc.appointmentTime?' · Agendado: '+esc(cc.appointmentTime):'')+'</div></div><span>'+fmt(sec)+(meters?' · '+(meters/1000).toFixed(1).replace('.',',')+' km':'')+'</span></div>';}).join('');
   }else{
-    let prev=pts[0],prevTarget=null,routeHtml='',transitFallback=false,lastTransitArrival=null,transitWarnings=[];
+    let prev=pts[0],prevTarget=null,routeHtml='',transitFallback=false,lastTransitArrival=null;
     L.marker([prev.lat,prev.lon],{icon:markerIcon(0,'origin')})
       .bindPopup('<b>Origem</b><br>'+esc(originText))
       .addTo(layer);
@@ -416,14 +348,6 @@ async function runRoute(){
       const target=routeTargets[i],p=pts[targets.indexOf(target)+1],n=i+1;
       try{
         const dep=lastTransitArrival||$('departure').value||'08:00';const tr=await transitRoute(prev,p,dep,!!target.appointmentTime,target.appointmentTime);totalM+=tr.meters;totalS+=tr.seconds;if(tr.arrivalTime)lastTransitArrival=tr.arrivalTime;
-          let alt=null;
-          const currentIndex=routeTargets.indexOf(target);
-          for(let ai=currentIndex+1;ai<routeTargets.length;ai++){
-            const candidate=routeTargets[ai],cp=pts[targets.indexOf(candidate)+1],d=haversineKm(prev,cp);
-            if(!alt||d<alt.distanceKm)alt={client:candidate,distanceKm:d};
-          }
-          transitWarnings.push({client:target,distanceKm:Number(tr.meters)/1000,previousName:prevTarget?.name||(originClient?.name||'Origem'),alternative:alt});
-        }
         for(const leg of tr.legs){
           if(leg.geometry){
             drawLine(leg.geometry,leg.transitLeg?'#12945b':'#e29a27');
@@ -437,26 +361,24 @@ async function runRoute(){
           .bindPopup('<b>'+n+'. '+esc(target.name)+'</b><br>'+esc(target.address||''))
           .addTo(layer);
         bounds.push([snapped[1],snapped[0]]);
-        routeHtml+='<div class="stop"><div><b>'+(i+1)+'. '+esc(targets[i].name)+'</b><div class="sub">'+tr.legs.map(l=>esc(l.routeShortName||l.mode||'Caminhada')).join(' → ')+'</div></div><span>'+fmt(tr.seconds)+'</span></div>';
+        routeHtml+='<div class="stop"><div><b>'+(i+1)+'. '+esc(routeTargets[i].name)+'</b><div class="sub">'+tr.legs.map(l=>esc(l.routeShortName||l.mode||'Caminhada')).join(' → ')+'</div></div><span>'+fmt(tr.seconds)+'</span></div>';
       }catch(err){
         transitFallback=true;
         L.marker([p.lat,p.lon],{icon:markerIcon(n)})
-          .bindPopup('<b>'+n+'. '+esc(targets[i].name)+'</b><br>'+esc(targets[i].address||''))
+          .bindPopup('<b>'+n+'. '+esc(targets[i].name)+'</b><br>'+esc(routeTargets[i].address||''))
           .addTo(layer);
         bounds.push([p.lat,p.lon]);
         const link=googleTransitUrl(prev,p);
         routeHtml+='<div class="stop"><div><b>'+(i+1)+'. '+esc(targets[i].name)+'</b><div class="sub">O serviço gratuito não encontrou este trecho. O Google Maps pode calcular ônibus, trem, metrô e integrações para o horário informado.</div></div><a class="btn primary" href="'+link+'" target="_blank" rel="noopener">Abrir transporte público</a></div>';
       }
       prev=p;prevTarget=target;
-    }
-    if(priority==='schedule')showScheduleWarnings(transitWarnings);
-    if(transitFallback){
+    }if(transitFallback){
       $('status').textContent='Alguns trechos não foram encontrados no serviço gratuito. Os pontos foram localizados e há um botão para abrir cada trecho no Google Maps em modo transporte público.';
       $('status').className='status';
     }
     $('routeDetails').innerHTML=routeHtml;
   }
-  $('distance').textContent=(totalM/1000).toFixed(1).replace('.',',')+' km';$('duration').textContent=fmt(totalS);
+  $('distance').textContent=totalM>0?(totalM/1000).toFixed(1).replace('.',',')+' km':'—';$('duration').textContent=totalS>0?fmt(totalS):'—';
   map.fitBounds(bounds,{padding:[35,35]});$('status').textContent='Rota calculada. Confira o traçado e os trechos abaixo.';$('status').className='status';
  }catch(e){console.error(e);$('status').textContent=e.message||'Falha ao calcular rota.';$('status').className='status error';$('routeDetails').innerHTML='<div class="note">O serviço gratuito pode estar indisponível ou não cobrir este endereço. Confira o endereço completo e tente novamente.</div>';}
 }
