@@ -73,7 +73,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{t
 <details class="priority-panel" open><summary>Prioridade da rota</summary><div class="priority-body"><div class="field"><label>Como deseja ordenar a rota?</label><select id="routePriority"><option value="distance">Menor distância</option><option value="schedule">Horário agendado</option></select></div>
 <div class="field" id="distanceAlertWrap"><label>Alertar quando um trecho passar de</label><div style="display:flex;align-items:center;gap:8px"><input id="distanceAlertKm" type="number" min="1" step="1" value="50" style="max-width:130px"><span class="sub" style="margin:0">km entre clientes</span></div></div>
 <div class="sub" style="margin:0">“Menor distância” otimiza o percurso. “Horário agendado” respeita a sequência dos horários informados e alerta quando um cliente criar um deslocamento muito grande, sugerindo uma alternativa mais próxima.</div></div></details>
-<div class="toolbar"><button class="primary" id="routeBtn">Traçar rota</button><button id="selectAll">Selecionar todos</button><button id="clearSel">Limpar seleção</button></div>
+<div class="toolbar"><button class="primary" id="routeBtn">Traçar rota</button><button type="button" id="selectAll">Selecionar todos</button><button type="button" id="clearSel">Limpar seleção</button></div>
 <div class="stats"><div class="stat"><small>Clientes selecionados</small><strong id="count">0</strong></div><div class="stat"><small>Distância total</small><strong id="distance">—</strong></div><div class="stat"><small>Tempo estimado</small><strong id="duration">—</strong></div></div>
 <div class="status" id="status">Cadastre clientes para começar.</div>
 <div id="routeWarnings"></div><div id="routeDetails" class="stops"></div>
@@ -89,9 +89,13 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{t
 const $=id=>document.getElementById(id), KEY='solius_clients_v4';
 let clients=JSON.parse(localStorage.getItem(KEY)||'[]'), map, layer, editingId=null;
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function save(){localStorage.setItem(KEY,JSON.stringify(clients));render();}
+function save(){localStorage.setItem(KEY,JSON.stringify(clients));render(true);}
 function initMap(){map=L.map('map').setView([-22.85,-43.3],10);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri — Sources: Esri, OpenStreetMap contributors'}).addTo(map);layer=L.layerGroup().addTo(map);}
-function render(){
+function render(preserveForm=false){
+ const draft=preserveForm?{
+  name:$('name')?.value||'',address:$('address')?.value||'',hours:$('hours')?.value||'',date:$('date')?.value||'',appointmentTime:$('appointmentTime')?.value||'',notes:$('notes')?.value||'',
+  origin:$('originSelect')?.value||'',manualOrigin:$('manualOrigin')?.value||'',routeDate:$('routeDate')?.value||'',departure:$('departure')?.value||'08:00',mode:$('mode')?.value||'car',priority:$('routePriority')?.value||'distance',distanceAlertKm:$('distanceAlertKm')?.value||'50'
+ }:null;
  const host=$('clients');
  $('clientBadge').textContent=clients.length+' cliente(s)';
  if(!clients.length){host.innerHTML='<p class="sub">Nenhum cliente cadastrado.</p>';}
@@ -100,6 +104,13 @@ function render(){
  sel.innerHTML='<option value="">Selecione a origem</option>'+clients.map(c=>'<option value="'+c.id+'">'+esc(c.name)+' — '+esc(c.address)+'</option>').join('')+'<option value="manual">Outro endereço...</option>';
  if([...sel.options].some(o=>o.value===prev))sel.value=prev;
  $('manualWrap').hidden=sel.value!=='manual';$('count').textContent=clients.filter(c=>c.selected).length;
+ if(draft){
+  const set=(id,v)=>{const el=$(id);if(el)el.value=v;};
+  set('name',draft.name);set('address',draft.address);set('hours',draft.hours);set('date',draft.date);set('appointmentTime',draft.appointmentTime);set('notes',draft.notes);
+  if(draft.origin && [...sel.options].some(o=>o.value===draft.origin))sel.value=draft.origin;
+  set('manualOrigin',draft.manualOrigin);set('routeDate',draft.routeDate);set('departure',draft.departure);set('mode',draft.mode);set('routePriority',draft.priority);set('distanceAlertKm',draft.distanceAlertKm);
+  $('manualWrap').hidden=sel.value!=='manual';
+ }
 }
 window.inlineEdit=id=>{
  const c=clients.find(x=>x.id===id);if(!c)return;
@@ -110,7 +121,7 @@ window.inlineEdit=id=>{
  '<td><input class="inline-input" id="ie-address-'+id+'" value="'+esc(c.address)+'"></td>'+
  '<td><input class="inline-input" id="ie-hours-'+id+'" value="'+esc(c.hours||'')+'" placeholder="08:00 às 18:00" list="hours-options"><datalist id="hours-options"><option value="06:00 às 12:00"><option value="07:00 às 17:00"><option value="08:00 às 18:00"><option value="09:00 às 18:00"><option value="10:00 às 19:00"><option value="12:00 às 20:00"><option value="24 horas"></datalist></td>'+
  '<td><input class="inline-input" id="ie-date-'+id+'" type="date" value="'+esc(c.date||'')+'"></td>'+
- '<td><input class="inline-input time-picker" id="ie-time-'+id+'" type="time" value="'+esc(c.appointmentTime||'')" step="300" title="Digite ou selecione um horário"></td>'+
+ '<td><input class="inline-input time-picker" id="ie-time-'+id+'" type="time" value="'+esc(c.appointmentTime||'')+'" step="300" title="Digite ou selecione um horário"></td>'+
  '<td><div class="inline-actions"><button class="inline-save" onclick="inlineSave('+id+')">Salvar</button><button class="inline-cancel" onclick="inlineCancel()">Cancelar</button></div></td>';
  $('ie-name-'+id).focus();
 };
