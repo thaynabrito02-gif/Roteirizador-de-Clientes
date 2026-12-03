@@ -192,18 +192,54 @@ async function carRoute(coords){
   throw last||Error('Serviços de carro indisponíveis');
  }
 async function transitRoute(from,to){
- // MOTIS v6 plan: omit language entirely, dates/times encoded in query.
- const d=$('routeDate').value||new Date().toISOString().slice(0,10), t=$('departure').value||'08:00';
- const dt=new Date(d+'T'+t+':00');
+ // MOTIS 2 / Transitous. We use a generous walking radius and search window
+ // because the closest public-transport stop can be some distance from the
+ // exact customer address, especially outside the capital.
+ const d=$('routeDate').value||new Date().toISOString().slice(0,10);
+ const t=$('departure').value||'08:00';
+ const dt=new Date(d+'T'+t+':00-03:00');
  const when=encodeURIComponent(dt.toISOString());
- const base='https://api.transitous.org/api/v6/plan?fromPlace='+from.lat+','+from.lon+'&toPlace='+to.lat+','+to.lon+'&time='+when+'&searchWindow=3600&numItineraries=3';
- const r=await fetch(base,{headers:{'Accept':'application/json'}});
- const body=await r.text();if(!r.ok)throw Error('Transporte público HTTP '+r.status+': '+body.slice(0,240));
- const j=JSON.parse(body);
- const it=j.itineraries?.[0]||j.plan?.itineraries?.[0];
- if(!it)throw Error('Nenhuma viagem de transporte público encontrada para este trecho/horário.');
- const legs=it.legs||[];
- return {seconds:(it.duration||legs.reduce((s,l)=>s+(l.duration||0),0)),meters:legs.reduce((s,l)=>s+(l.distance||0),0),legs};
+
+ const attempts=[
+   {searchWindow:21600,timetableView:'true',maxPre:3600,maxPost:3600},
+   {searchWindow:43200,timetableView:'false',maxPre:3600,maxPost:3600}
+ ];
+ let lastError=null;
+ for(const a of attempts){
+   try{
+    const params=new URLSearchParams({
+      fromPlace:from.lat+','+from.lon,
+      toPlace:to.lat+','+to.lon,
+      radius:'2500',
+      time:decodeURIComponent(when),
+      arriveBy:'false',
+      timetableView:a.timetableView,
+      searchWindow:String(a.searchWindow),
+      numItineraries:'5',
+      maxPreTransitTime:String(a.maxPre),
+      maxPostTransitTime:String(a.maxPost),
+      maxTravelTime:'1440',
+      fastestDirectFactor:'100'
+    });
+    const u='https://api.transitous.org/api/v6/plan?'+params.toString();
+    const r=await fetch(u,{headers:{'Accept':'application/json'}});
+    const body=await r.text();
+    if(!r.ok)throw Error('Transporte público HTTP '+r.status+': '+body.slice(0,240));
+    const j=JSON.parse(body);
+    const its=j.itineraries||j.plan?.itineraries||[];
+    const it=its[0];
+    if(!it)throw Error('Nenhuma viagem encontrada nesta janela.');
+    const legs=it.legs||[];
+    if(!legs.length)throw Error('O serviço não retornou os trechos da viagem.');
+    return {
+      seconds:Number(it.duration)||legs.reduce((sum,l)=>sum+(Number(l.duration)||0),0),
+      meters:legs.reduce((sum,l)=>sum+(Number(l.distance)||0),0),
+      legs,
+      itinerary:it
+    };
+   }catch(e){lastError=e;}
+ }
+ throw Error('Não foi encontrada uma viagem de transporte público para este endereço, data e horário. O serviço pode não possuir horários cadastrados para esta região.');
 }
 function fmt(sec){let m=Math.round(sec/60);return m<60?m+' min':Math.floor(m/60)+'h '+(m%60)+' min';}
 function drawLine(geojson,color){L.geoJSON(geojson,{style:{color,weight:5,opacity:.9}}).addTo(layer);}
@@ -273,8 +309,22 @@ async function runRoute(){
     for(let i=0;i<targets.length;i++){
       $('status').textContent='Calculando transporte público: trecho '+(i+1)+' de '+targets.length+'...';
       const tr=await transitRoute(prev,pts[i+1]);totalM+=tr.meters;totalS+=tr.seconds;
-      for(const leg of tr.legs){if(leg.geometry)drawLine(leg.geometry,leg.transitLeg?'#12945b':'#e29a27');}
-      const p=pts[i+1];const n=i+1;L.marker([p.lat,p.lon],{icon:markerIcon(n)}).bindPopup('<b>'+n+'. '+esc(targets[i].name)+'</b><br>'+esc(targets[i].address||'')).addTo(layer);bounds.push([p.lat,p.lon]);
+      let lastGeometry=null;
+      for(const leg of tr.legs){
+        if(leg.geometry){
+          lastGeometry=leg.geometry;
+          drawLine(leg.geometry,leg.transitLeg?'#12945b':'#e29a27');
+          const gc=leg.geometry.coordinates||[];
+          gc.forEach(x=>{if(Array.isArray(x)&&x.length>=2)bounds.push([x[1],x[0]]);});
+        }
+      }
+      const p=pts[i+1];const n=i+1;
+      const allCoords=tr.legs.flatMap(l=>Array.isArray(l.geometry?.coordinates)?l.geometry.coordinates:[]);
+      const snapped=nearestPointOnLine(p,allCoords);
+      L.marker([snapped[1],snapped[0]],{icon:markerIcon(n)})
+       .bindPopup('<b>'+n+'. '+esc(targets[i].name)+'</b><br>'+esc(targets[i].address||''))
+       .addTo(layer);
+      bounds.push([snapped[1],snapped[0]]);
       routeHtml+='<div class="stop"><div><b>'+(i+1)+'. '+esc(targets[i].name)+'</b><div class="sub">'+tr.legs.map(l=>esc(l.routeShortName||l.mode||'Caminhada')).join(' → ')+'</div></div><span>'+fmt(tr.seconds)+'</span></div>';
       prev=p;
     }
